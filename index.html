@@ -247,6 +247,16 @@
         width: 100%;
         height: auto;
       }
+      .model-hint {
+        display: inline-block;
+        margin: 8px 0 0;
+        padding: 3px 9px;
+        border-left: 3px solid #799a83;
+        background: #edf2eb;
+        font-size: 0.9rem;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
       .points {
         grid-area: points;
         display: grid;
@@ -658,6 +668,7 @@
         <article class="record" id="record">
           <div class="taskname">
             <h1 id="question" tabindex="-1"></h1>
+            <p class="model-hint" id="modelHint"></p>
           </div>
           <figure>
             <canvas id="sketch" role="img" width="880" height="496"></canvas>
@@ -678,6 +689,7 @@
                 id="value"
                 min="0"
                 data-field="value"
+                aria-describedby="modelHint"
                 type="number"
                 step="any"
                 inputmode="decimal"
@@ -718,8 +730,8 @@
       <p id="overall"></p>
       <ul id="breakdown"></ul>
       <p>
-        Send this one file to Thomas. It includes your readings, notes and smaller copies of the photos
-        attached to each measurement. You can send it after any room.
+        This one file includes the whole visit: readings from every room, notes and attached photos.
+        Send it to Thomas when you finish, or download a copy at any time.
       </p>
       <div class="dlgbtns">
         <button class="primary" id="export" type="button">Download file</button>
@@ -1332,16 +1344,75 @@
         $("save").textContent = s;
         $("save").classList.toggle("notice", bad);
       }
+      function uid() {
+        return crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+      }
+      // Keep just the pending text edits in this tab across a reload. IndexedDB remains the
+      // persistent whole-visit store, including photos. Never overwrite another tab's revision.
+      const pendingKey = SCHEMA + ".pending-input";
+      const writer = uid();
+      const pendingInputs = new Map();
+      function storePending() {
+        try {
+          if (pendingInputs.size) {
+            sessionStorage.setItem(
+              pendingKey,
+              JSON.stringify({
+                base: observedRevision,
+                writer,
+                edits: [...pendingInputs],
+              }),
+            );
+          } else sessionStorage.removeItem(pendingKey);
+        } catch {
+          /* IndexedDB and its save indicator still work if tab storage is unavailable. */
+        }
+      }
+      function recoverPending() {
+        let saved;
+        try {
+          saved = JSON.parse(sessionStorage.getItem(pendingKey));
+        } catch {
+          return;
+        }
+        if (!Array.isArray(saved?.edits) || !saved.edits.length) return;
+        for (const [id, patch] of saved.edits) {
+          if (!surveySteps.some((step) => step.id === id)) continue;
+          if (Object.entries(patch).every(([k, v]) => (state.records[id]?.[k] ?? null) === v)) continue;
+          setRecord(id, patch);
+          pendingInputs.set(id, patch);
+        }
+        if (!pendingInputs.size) {
+          storePending();
+          return;
+        }
+        if (
+          db &&
+          observedRevision !== saved.base &&
+          !observedRevision?.startsWith(saved.writer + ":")
+        ) {
+          db.close();
+          db = null;
+          observedRevision = saved.base;
+          msg(
+            "Recovered this tab’s edits. Another tab saved a different draft. Download this copy before leaving.",
+            true,
+          );
+          ++change;
+          return;
+        }
+        write();
+      }
       function write() {
         const stamp = ++change;
         if (!db) {
-          msg("Saved in this tab only. Use Send readings before closing.", true);
+          msg("Device storage unavailable. Download your readings before refreshing or closing.", true);
           return;
         }
         msg("Saving…");
         try {
           const snapshot = structuredClone(state),
-            revision = uid();
+            revision = writer + ":" + stamp;
           const t = db.transaction("draft", "readwrite"),
             store = t.objectStore("draft"),
             previous = store.get(SCHEMA);
@@ -1365,7 +1436,11 @@
             }
             observedRevision = revision;
             durable = Math.max(durable, stamp);
-            if (stamp === change) msg("Saved on this device");
+            if (stamp === change) {
+              pendingInputs.clear();
+              storePending();
+              msg(photoJobs ? "Preparing photo…" : "Saved on this device");
+            }
           };
           t.onerror = t.onabort = () => {
             if (stamp === change)
@@ -1395,7 +1470,11 @@
               }
               resolve();
             };
-            get.onerror = () => resolve();
+            get.onerror = () => {
+              db.close();
+              db = null;
+              resolve();
+            };
           };
         });
       }
@@ -1451,13 +1530,48 @@
           });
         });
       }
-      const surveyAreas = ["Downstairs", "Upstairs"].flatMap(level => areas.filter(a => a[1] === level));
-      let current;
+      const surveyAreas = ["Downstairs", "Upstairs"].flatMap((level) =>
+        areas.filter((a) => a[1] === level),
+      );
+      const surveySteps = surveyAreas.flatMap((a) => areaSteps(a[0]));
+      // Vertical intersections in the existing model: surveyed floor to the first slab, beam
+      // or pitched ceiling above A. Where the floor mesh stops short, sample inside both walls.
+      const ceilingAtA = {
+        bath: [1974, 0],
+        westbed: [2417, 0],
+        stairbed: [1968, 0],
+        office: [2131, 0],
+        kitchen: [2252, 10],
+        living: [2386, 10],
+        rear: [2737, 20],
+      };
+      const doorModel = { panel: [885, 1985], openingWidth: 840, openingHeight: 1971 };
+      function modelHint(z) {
+        let mm,
+          label = "3D model estimate";
+        if (z.area === "door") {
+          label = "Proposed door model";
+          mm = {
+            LW: doorModel.panel[0],
+            LH: doorModel.panel[1],
+            WM: doorModel.openingWidth,
+            H2: doorModel.openingHeight,
+          }[z.key];
+        } else if (z.group === "levels") {
+          const [height, insetCm] = ceilingAtA[z.area];
+          mm = Math.round(height / 10) * 10;
+          if (insetCm) label = "Model near A (" + insetCm + " cm in)";
+        } else {
+          const [a, b] = [...z.key].map((k) => roomPlans[z.area].corners[k]);
+          mm = Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) * 100) * 10;
+        }
+        return label + " · ~" + mm.toLocaleString("en-GB") + " mm";
+      }
+      let current, stepIndex;
       function firstOpen(steps) {
         return steps.find((z) => !measured(state.records[z.id])) || steps[0];
       }
       function startPoint(restore) {
-        const steps = surveyAreas.flatMap((a) => areaSteps(a[0]));
         const inArea = (id) => {
           const a = id?.split(".")[0];
           return surveyAreas.some((room) => room[0] === a) ? firstOpen(areaSteps(a)) : null;
@@ -1467,14 +1581,14 @@
         if (restore && (records.length || state.photos.length || state.custom.length)) {
           try {
             const id = localStorage.getItem(positionKey);
-            const saved = steps.find((z) => z.id === id) || inArea(id);
+            const saved = surveySteps.find((z) => z.id === id) || inArea(id);
             if (saved) return saved;
           } catch {}
         }
         const last = records.sort((a, b) =>
           (b[1].modifiedAt || "").localeCompare(a[1].modifiedAt || ""),
         )[0];
-        return inArea(last?.[0]) || steps[0];
+        return inArea(last?.[0]) || surveySteps[0];
       }
       function guideFor(a) {
         if (a === "door")
@@ -1495,6 +1609,7 @@
         $("floor").textContent = byArea[area][1];
         $("groupTitle").textContent = groupNames[group];
         $("question").textContent = z.title;
+        $("modelHint").textContent = modelHint(z);
         $("value").setAttribute("aria-label", z.title + " in millimetres");
         $("from").textContent = z.from;
         $("to").textContent = z.to;
@@ -1504,12 +1619,10 @@
         $("value").value = r.value ?? "";
         $("note").value = r.note || "";
         $("extras").open = false;
-        const steps = areaSteps(area),
-          i = steps.findIndex((step) => step.id === z.id);
-        $("stepcount").textContent = "Step " + (i + 1) + " of " + steps.length;
-        $("progress").style.width = ((i + 1) / steps.length) * 100 + "%";
-        $("back").disabled = i === 0;
-        $("next").dataset.last = String(i === steps.length - 1);
+        stepIndex = surveySteps.findIndex((step) => step.id === z.id);
+        $("stepcount").textContent = "Step " + (stepIndex + 1) + " of " + surveySteps.length;
+        $("progress").style.width = ((stepIndex + 1) / surveySteps.length) * 100 + "%";
+        $("back").disabled = stepIndex === 0;
         draw();
         photos();
         reflect();
@@ -1530,10 +1643,9 @@
       }
       function move(delta) {
         if (!validStep()) return;
-        const steps = areaSteps(area),
-          i = steps.findIndex((z) => z.id === current.id);
-        if (delta > 0 && i === steps.length - 1) return openHandover();
-        if (steps[i + delta]) choose(steps[i + delta]);
+        const nextStep = surveySteps[stepIndex + delta];
+        if (nextStep) choose(nextStep);
+        else if (delta > 0) openHandover();
       }
       $("next").onclick = () => move(1);
       $("back").onclick = () => move(-1);
@@ -1583,12 +1695,10 @@
           r.status === "Estimated" ? "Previous estimate. Enter a measured value to replace it." : "",
         );
         $("legacyStatus").textContent = r.status === "Estimated" ? "(previous estimate)" : "";
-        $("next").textContent =
-          $("next").dataset.last === "true"
-            ? "Review readings →"
-            : hasInfo(state.records[current.id])
-              ? "Next →"
-              : "Skip for now →";
+        const following = surveySteps[stepIndex + 1];
+        if (!following) $("next").textContent = "Finish & review →";
+        else if (following.area !== area) $("next").textContent = "Next room →";
+        else $("next").textContent = hasInfo(state.records[current.id]) ? "Next →" : "Skip for now →";
       }
       $("record").addEventListener("input", (e) => {
         const input = e.target,
@@ -1607,6 +1717,8 @@
           updates[f] = input.value;
         }
         setRecord(current.id, updates);
+        pendingInputs.set(current.id, { ...pendingInputs.get(current.id), ...updates });
+        storePending();
         reflect();
         write();
       });
@@ -1640,7 +1752,7 @@
 
         const ink = "#35483c",
           reference = "#306c59",
-          active = "#a74b29";
+          active = "#0759aa";
         const stroke = (a, b, color, width, dash = []) => {
           ctx.beginPath();
           ctx.moveTo(...a);
@@ -1664,12 +1776,22 @@
             dy = (b[1] - a[1]) / distance;
           const at = (metres) => [a[0] + dx * metres * scale, a[1] + dy * metres * scale];
           const isActive = highlight === edge;
+          if (isActive) {
+            // A band identifies the wall itself. An inset arrow spans even a wide doorway.
+            stroke(a, b, "#a6d4ff", 14);
+            const arrowPoint = (along) => [a[0] + along * dx - 11 * dy, a[1] + along * dy + 11 * dx];
+            const tip = arrowPoint(distance - 17),
+              base = arrowPoint(distance - 27);
+            stroke(arrowPoint(17), tip, active, 4);
+            stroke([base[0] - 5 * dy, base[1] + 5 * dx], tip, active, 4);
+            stroke([base[0] + 5 * dy, base[1] - 5 * dx], tip, active, 4);
+          }
           const color = isActive ? active : edge === "AB" ? reference : ink;
           let last = a;
           for (const [, start, end, kind, label] of openings.filter(([side]) => side === edge)) {
             const p = at(start),
               q = at(end);
-            stroke(last, p, color, 4.5);
+            stroke(last, p, color, isActive ? 7 : 3);
             // A fine dashed line bridges a door or an unfinished partition. Parallel lines mark a window or raised arch.
             if (kind === "window" || kind === "arch") {
               for (const offset of [-2, 2]) {
@@ -1685,7 +1807,7 @@
               landmarks.push([label, (p[0] + q[0]) / 2 - 18 * dy, (p[1] + q[1]) / 2 + 18 * dx]);
             last = q;
           }
-          stroke(last, b, color, 4.5);
+          stroke(last, b, color, isActive ? 7 : 3);
         }
         if (plan === roomPlans.westbed) {
           landmarks.push(["Bathroom", (pts.C[0] + pts.F[0]) / 2, (pts.C[1] + pts.F[1]) / 2]);
@@ -1698,18 +1820,30 @@
         }
         for (const [key, [x, y]] of Object.entries(pts)) {
           ctx.beginPath();
-          ctx.arc(x, y, 12, 0, Math.PI * 2);
-          ctx.fillStyle = highlight.includes(key) ? active : ink;
+          const selected = highlight.includes(key);
+          ctx.arc(x, y, selected ? 15 : 11, 0, Math.PI * 2);
+          if (selected) {
+            ctx.setLineDash([]);
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "#fff";
+            ctx.stroke();
+          }
+          ctx.fillStyle = selected ? active : ink;
           ctx.fill();
           ctx.font = "700 16px system-ui";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fff";
           ctx.fillText(key, x, y + 5.5);
         }
-        ctx.fillStyle = reference;
         ctx.font = "600 16px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText("A–B · " + plan.reference, 220, 236);
+        ctx.fillStyle = highlight ? active : reference;
+        const caption = edges.includes(highlight)
+          ? "Measure wall " + [...highlight].join(" → ")
+          : highlight
+            ? "Measure floor to ceiling at " + highlight
+            : "A–B · " + plan.reference;
+        ctx.fillText(caption, 220, 236);
       }
       function draw(areaId = area, groupId = group, highlight = current.mark, can = $("sketch")) {
         const ctx = can.getContext("2d");
@@ -1721,7 +1855,7 @@
           ink = "#35483c",
           gray = "#92a28e",
           wood = "#d6b898",
-          hot = "#ac502c";
+          hot = "#0759aa";
         const line = (x, y, X, Y, color = ink, width = 2, dash = []) => {
           ctx.beginPath();
           ctx.setLineDash(dash);
@@ -1747,7 +1881,8 @@
         };
         const dim = (x, y, X, Y, label, key, offset = 0) => {
           const color = highlight && highlight === key ? hot : green;
-          line(x, y, X, Y, color, highlight && highlight === key ? 2.8 : 1.6);
+          if (highlight && highlight === key) line(x, y, X, Y, "#b7dcff", 12);
+          line(x, y, X, Y, color, highlight && highlight === key ? 5 : 1.6);
           for (const [a, b] of [
             [x, y],
             [X, Y],
@@ -1856,8 +1991,6 @@
           list.append(row);
         }
       }
-      const uid = () =>
-        crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
       async function smallPhoto(file) {
         const url = URL.createObjectURL(file);
         try {
@@ -1885,6 +2018,7 @@
         input.value = "";
         if (!files.length) return;
         photoJobs++;
+        if (db) msg("Preparing photo…");
         $("export").disabled = $("share").disabled = $("import").disabled = true;
         const failed = [];
         try {
@@ -1908,6 +2042,8 @@
           }
         } finally {
           photoJobs--;
+          if (!photoJobs && db && change === durable)
+            msg(observedRevision ? "Saved on this device" : "Saves on this device");
           if (!photoJobs) $("export").disabled = $("share").disabled = $("import").disabled = false;
           photos();
           if ($("send").open) openHandover();
@@ -1938,9 +2074,9 @@
           reportedOrProposed: {
             door: {
               familyReportedPanelMm: [850, 2100],
-              modelPanelMm: [885, 1985],
-              modelJambWidthMm: 840,
-              modelJambHeightFromDryFloorMm: 1971,
+              modelPanelMm: doorModel.panel,
+              modelJambWidthMm: doorModel.openingWidth,
+              modelJambHeightFromDryFloorMm: doorModel.openingHeight,
               candidateJambWidthsMm: [800, 750],
             },
           },
@@ -1972,7 +2108,7 @@
           pictures +
           (pictures === 1 ? " photo" : " photos");
         $("breakdown").replaceChildren();
-        for (const a of areas) {
+        for (const a of [...surveyAreas, byArea.exterior]) {
           const n = Object.keys(state.records).filter(
             (id) => id.startsWith(a[0] + ".") && hasInfo(state.records[id]),
           ).length;
@@ -2143,6 +2279,8 @@
             )
           )
             return;
+          pendingInputs.clear();
+          storePending();
           state = incoming;
           $("send").close();
           choose(startPoint(false));
@@ -2175,6 +2313,7 @@
             row = el("div", "prow");
           row.append(
             el("b", "", z.title),
+            el("p", "", modelHint(z)),
             el("p", "", z.from + " → " + z.to),
             el(
               "p",
@@ -2209,12 +2348,17 @@
           }
           levels.get(a[1]).append(new Option(a[2], a[0]));
         }
-        choose(startPoint(true), false);
-        $("book").inert = false;
         msg(
-          db ? "Saves on this device" : "Saved in this tab only. Use Send readings before closing.",
+          db
+            ? observedRevision
+              ? "Saved on this device"
+              : "Saves on this device"
+            : "Device storage unavailable. Download your readings before refreshing or closing.",
           !db,
         );
+        recoverPending();
+        choose(startPoint(true), false);
+        $("book").inert = false;
       }
       start();
     </script>
