@@ -1,0 +1,2633 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>Site measurements · Limonia</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --ink: #25372e;
+        --muted: #54685c;
+        --green: #245942;
+        --line: #d3d8cd;
+        --soft: #eff2e9;
+        --white: #fffefa;
+        --terra: #924628;
+        font:
+          16px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        color: var(--ink);
+        background: #f5f5ee;
+      }
+      body,
+      figure,
+      p,
+      dl,
+      dd,
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      .file,
+      summary,
+      select {
+        touch-action: manipulation;
+        cursor: pointer;
+      }
+      button,
+      .file {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5em;
+        border: 1px solid #bec9bd;
+        background: var(--white);
+        border-radius: 8px;
+        min-height: 44px;
+        padding: 8px 14px;
+        font-size: 0.94rem;
+        font-weight: 600;
+      }
+      button:not(:disabled):hover,
+      .file:hover {
+        background: var(--soft);
+      }
+      button.primary {
+        color: white;
+        background: var(--green);
+        border-color: var(--green);
+      }
+      button.primary:not(:disabled):hover {
+        background: #174430;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      :focus-visible,
+      .file:focus-within {
+        outline: 3px solid #ab582b;
+        outline-offset: 3px;
+      }
+      [hidden],
+      .printonly {
+        display: none !important;
+      }
+      .wrap {
+        max-width: 1000px;
+        margin-inline: auto;
+        padding-inline: 32px;
+      }
+      header {
+        background: #fffefa;
+        border-bottom: 1px solid var(--line);
+      }
+      .bar {
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font:
+          1.65rem Georgia,
+          serif;
+        letter-spacing: -0.05em;
+      }
+      .brand span {
+        border-left: 1px solid var(--line);
+        padding-left: 12px;
+        font:
+          500 0.9rem/1.3 system-ui,
+          sans-serif;
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      #handover {
+        color: var(--green);
+      }
+      main.wrap {
+        padding-bottom: max(28px, env(safe-area-inset-bottom));
+      }
+      .location {
+        padding-block: 22px 14px;
+      }
+      .location label,
+      .entry label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 650;
+        color: var(--muted);
+      }
+      #floor::before {
+        content: " / ";
+        padding: 0 3px;
+      }
+      #floor {
+        font-weight: 450;
+      }
+      #areas {
+        appearance: none;
+        max-width: 100%;
+        text-overflow: ellipsis;
+        min-height: 44px;
+        border: 0;
+        background: transparent;
+        padding: 0 32px 0 0;
+        font:
+          1.8rem/1.15 Georgia,
+          serif;
+        background-image:
+          linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-size: 7px 7px;
+        background-repeat: no-repeat;
+        background-position:
+          right 11px center,
+          right 4px center;
+      }
+      .sheet {
+        border: 1px solid #cbd3c7;
+        background: var(--white);
+        box-shadow: 0 3px 14px #25372e08;
+        border-radius: 14px;
+        overflow: clip;
+      }
+      .stepbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1px 24px;
+      }
+      .steplabel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 8px;
+        line-height: 1.2;
+      }
+      #groupTitle {
+        font-size: 0.9rem;
+        font-weight: 650;
+      }
+      #stepcount {
+        font-size: 0.88rem;
+        font-weight: 650;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      #allsteps {
+        border: 0;
+        color: var(--green);
+        background: transparent;
+      }
+      .rail {
+        height: 3px;
+        background: #e6e9df;
+      }
+      #progress {
+        height: 100%;
+        background: #508063;
+      }
+      .record {
+        padding: 26px;
+        display: grid;
+        align-items: start;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+        grid-template-areas: "figure title" "figure points" "figure entry" "figure move" "figure extras" "feedback feedback";
+        column-gap: 32px;
+        row-gap: 16px;
+      }
+      .taskname {
+        grid-area: title;
+        min-width: 0;
+      }
+      h1 {
+        font:
+          400 clamp(1.9rem, 3.2vw, 2.45rem)/1.12 Georgia,
+          serif;
+        margin-top: 3px;
+        letter-spacing: -0.035em;
+        overflow-wrap: anywhere;
+      }
+      #question:focus:not(:focus-visible) {
+        outline: none;
+      }
+      figure {
+        grid-area: figure;
+        align-self: stretch;
+        min-width: 0;
+        display: grid;
+        place-items: center;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        overflow: hidden;
+        border-radius: 8px;
+        background-color: #edf0e3;
+        background-image: radial-gradient(circle, #acb7a669 1px, transparent 1px);
+        background-size: 12px 12px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .points {
+        grid-area: points;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 12px;
+        font-size: 0.96rem;
+        line-height: 1.4;
+      }
+      dt {
+        font-weight: 650;
+        color: var(--muted);
+      }
+      dd {
+        overflow-wrap: anywhere;
+      }
+      .entry {
+        grid-area: entry;
+      }
+      .entryhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+      }
+      input[type="number"]::-webkit-inner-spin-button {
+        appearance: none;
+      }
+      .unit {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        border: 1.5px solid #879e8b;
+        border-radius: 8px;
+        margin-top: 5px;
+        background: white;
+      }
+      .unit:focus-within {
+        outline: 2px solid var(--green);
+        outline-offset: 1px;
+      }
+      .unit input {
+        width: 100%;
+        min-width: 0;
+        height: 54px;
+        font-size: 1.65rem;
+        font-variant-numeric: tabular-nums;
+        border: 0;
+        outline: 0;
+        background: transparent;
+      }
+      .unit input::placeholder {
+        color: #788477;
+        font:
+          400 1rem system-ui,
+          sans-serif;
+      }
+      .unit span {
+        font-size: 1rem;
+        color: var(--muted);
+      }
+      .move {
+        grid-area: move;
+        display: grid;
+        grid-template-columns: 1fr 1.8fr;
+        gap: 10px;
+      }
+      .move button {
+        min-height: 46px;
+      }
+      #extras {
+        grid-area: extras;
+      }
+      summary {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        list-style: none;
+        font-weight: 600;
+        color: var(--green);
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: "+";
+        font-size: 1.2em;
+        font-weight: 400;
+      }
+      details[open] > summary::after {
+        content: "−";
+      }
+      #extras summary {
+        border-top: 1px solid var(--line);
+        font-size: 0.94rem;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+        padding-block: 6px 12px;
+        align-items: end;
+      }
+      .fields .wide {
+        grid-column: 1 / -1;
+      }
+      label:not(.file) {
+        font-weight: 600;
+      }
+      .fields label,
+      dialog form label {
+        display: block;
+        font-size: 0.89rem;
+      }
+      .fields label.file {
+        display: flex;
+      }
+      .fields input,
+      .fields select,
+      textarea,
+      dialog form input:not([type="checkbox"]) {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        margin-top: 4px;
+        background: white;
+        border: 1px solid #aeb9ac;
+        padding: 8px;
+        font-size: 16px;
+        font-weight: 400;
+        border-radius: 6px;
+      }
+      .file {
+        position: relative;
+        overflow: hidden;
+      }
+      .file input[type="file"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .feedback {
+        grid-area: feedback;
+      }
+      .feedback:has(p:empty + p:empty) {
+        display: none;
+      }
+      .feedback p:not(:empty) {
+        padding: 9px 13px;
+        margin-top: 4px;
+        border-left: 3px solid #bf8d59;
+        background: #faf3e6;
+      }
+      .below {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+        margin: 12px 0;
+      }
+      .below > details {
+        border-bottom: 1px solid var(--line);
+      }
+      .below p,
+      dialog > p {
+        margin: 4px 0 12px;
+        color: var(--muted);
+      }
+      .below details details {
+        border-top: 1px solid var(--line);
+      }
+      .toolactions,
+      .dlgbtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .photoitem {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      .photoitem img {
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: 4px;
+      }
+      .photoitem span {
+        flex: 1;
+        overflow-wrap: anywhere;
+      }
+      .save {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .save.notice {
+        color: var(--terra);
+        font-weight: 650;
+      }
+      dialog {
+        color: var(--ink);
+        width: min(460px, calc(100% - 24px));
+        max-height: 85vh;
+        max-height: 85dvh;
+        overflow-y: auto;
+        padding: 18px 22px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      dialog::backdrop {
+        background: #1d3129a6;
+      }
+      .dialoghead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      dialog h2 {
+        font:
+          400 1.65rem/1.2 Georgia,
+          serif;
+      }
+      #steps .dialoghead {
+        position: sticky;
+        top: -18px;
+        z-index: 1;
+        background: var(--white);
+      }
+      .close {
+        min-width: 44px;
+        font-size: 1.35rem;
+        padding: 0;
+        border-color: transparent;
+      }
+      #steplist h3 {
+        font-size: 0.88rem;
+        color: var(--muted);
+        margin: 16px 0 5px;
+      }
+      .steplink {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        text-align: left;
+        min-height: 46px;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+      }
+      .steplink[aria-current="step"] {
+        background: var(--soft);
+        color: var(--green);
+      }
+      .steplink span {
+        font-size: 0.8rem;
+        color: var(--muted);
+        text-align: right;
+        white-space: nowrap;
+      }
+      #breakdown {
+        padding: 0;
+        list-style: none;
+      }
+      #breakdown li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        padding: 7px 0;
+      }
+      #breakdown li span {
+        text-align: right;
+        color: var(--muted);
+      }
+      #sendresult:empty {
+        display: none;
+      }
+      #custom label {
+        margin-top: 12px;
+      }
+      @media (max-width: 650px) {
+        .wrap {
+          padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+        }
+        .bar {
+          min-height: 54px;
+        }
+        .brand {
+          font-size: 1.45rem;
+          gap: 8px;
+        }
+        .brand span {
+          font-size: 0.8rem;
+          padding-left: 8px;
+        }
+        #handover {
+          font-size: 0.88rem;
+          padding: 6px 11px;
+        }
+        .location {
+          padding-block: 13px 8px;
+        }
+        #areas {
+          font-size: 1.45rem;
+        }
+        .stepbar {
+          padding: 0 12px 0 16px;
+        }
+        .record {
+          padding: 15px 16px 6px;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: "title" "figure" "points" "entry" "move" "extras" "feedback";
+          gap: 11px;
+        }
+        h1 {
+          font-size: 1.85rem;
+        }
+        figure {
+          height: clamp(110px, 19svh, 165px);
+        }
+        canvas {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+        }
+        .points {
+          font-size: 0.92rem;
+        }
+        .unit input {
+          height: 48px;
+        }
+        .below {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+          margin-top: 6px;
+        }
+        .sheet {
+          border-radius: 10px;
+        }
+        .fields {
+          gap: 8px;
+        }
+      }
+      @media (max-width: 650px) and (max-height: 650px) {
+        .record {
+          row-gap: 8px;
+        }
+        .location {
+          padding-block: 8px 4px;
+        }
+        figure {
+          height: 100px;
+        }
+      }
+      @media (max-width: 650px) and (min-height: 651px) {
+        figure:has(.room-plan) {
+          height: clamp(155px, 23svh, 196px);
+        }
+      }
+      @media (max-height: 520px) and (max-width: 850px) {
+        figure {
+          height: 90px;
+        }
+      }
+      @media print {
+        @page {
+          size: A4;
+          margin: 13mm;
+        }
+        body {
+          background: white;
+          font: 10pt/1.35 sans-serif;
+        }
+        .screenonly,
+        header,
+        main.wrap,
+        dialog {
+          display: none !important;
+        }
+        .printonly {
+          display: block !important;
+        }
+        .psheet {
+          break-before: page;
+        }
+        .psheet:first-child {
+          break-before: auto;
+        }
+        .psheet h1 {
+          font: 22pt Georgia;
+        }
+        .psheet h2 {
+          font: 15pt Georgia;
+          margin: 13pt 0 4pt;
+        }
+        .prow {
+          break-inside: avoid;
+          border-top: 0.5pt solid #999;
+          padding: 3.5pt 0;
+        }
+        .prow p {
+          font-size: 9pt;
+        }
+        .printonly img {
+          width: 130px;
+          float: right;
+          margin-left: 10px;
+        }
+        .printonly img.room-plan {
+          width: 65mm;
+        }
+        .psheet .prow:first-of-type {
+          clear: both;
+        }
+        .pwrite {
+          display: flex;
+          gap: 20px;
+          margin-top: 5px;
+          font-size: 9pt;
+        }
+        .pwrite span {
+          flex: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      <p class="wrap">
+        Open this form in a web browser with JavaScript enabled to enter and save readings.
+      </p>
+    </noscript>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">Limonia <span>Fieldbook</span></div>
+        <button id="handover" type="button">Send readings <span aria-hidden="true">↗</span></button>
+      </div>
+    </header>
+    <main class="wrap" id="book" inert>
+      <div class="location">
+        <label for="areas">Area <span id="floor"></span></label>
+        <select id="areas" aria-label="Choose an area"></select>
+      </div>
+      <section class="sheet" aria-labelledby="question">
+        <div class="stepbar">
+          <div class="steplabel"><span id="groupTitle"></span><span id="stepcount"></span></div>
+          <button type="button" id="allsteps">All steps <span aria-hidden="true">☰</span></button>
+        </div>
+        <div class="rail" aria-hidden="true"><div id="progress"></div></div>
+        <article class="record" id="record">
+          <div class="taskname">
+            <h1 id="question" tabindex="-1"></h1>
+          </div>
+          <figure>
+            <canvas id="sketch" role="img" width="880" height="496"></canvas>
+          </figure>
+          <dl class="points">
+            <dt>From</dt>
+            <dd id="from"></dd>
+            <dt>To</dt>
+            <dd id="to"></dd>
+          </dl>
+          <div class="entry">
+            <div class="entryhead">
+              <label for="value">Your reading</label>
+              <p class="save" id="save" role="status">Opening your readings…</p>
+            </div>
+            <div class="unit">
+              <input
+                id="value"
+                data-field="value"
+                type="number"
+                step="any"
+                inputmode="decimal"
+                enterkeyhint="next"
+                autocomplete="off"
+                placeholder="Enter size"
+              /><span>mm</span>
+            </div>
+          </div>
+          <div class="move">
+            <button type="button" id="back"><span aria-hidden="true">←</span> Back</button>
+            <button type="button" class="primary" id="next"></button>
+          </div>
+          <details id="extras">
+            <summary>Repeat, photo or note</summary>
+            <div class="fields">
+              <label
+                >Repeat reading (mm)<input
+                  type="number"
+                  step="any"
+                  inputmode="decimal"
+                  data-field="repeat"
+                  id="repeat"
+              /></label>
+              <label>Reading type<select data-field="status" id="status"></select></label>
+              <label class="wide"
+                >Surface measured<select data-field="surface" id="surface"></select
+              ></label>
+              <label class="file"
+                >Attach photo<input id="stepPhoto" type="file" accept="image/*" multiple
+              /></label>
+              <label
+                >Photo reference<input
+                  data-field="photo"
+                  id="reference"
+                  placeholder="Photo ID or filename"
+              /></label>
+              <label class="wide"
+                >Notes<textarea id="note" data-field="note" rows="2"></textarea>
+              </label>
+            </div>
+          </details>
+          <div class="feedback" aria-live="polite">
+            <p id="readcheck"></p>
+            <p id="checks"></p>
+          </div>
+        </article>
+      </section>
+      <div class="below">
+        <details id="guidepanel">
+          <summary>Measuring guide</summary>
+          <p id="guide"></p>
+          <p id="groupHelp"></p>
+          <p id="caption"></p>
+          <p>
+            Measure in millimetres. Repeat critical readings from the same marks. Photograph the marks
+            so Thomas can find the same points in the model.
+          </p>
+          <details id="doorreview">
+            <summary>Door sizes under review</summary>
+            <p>
+              Drawing B01 shows 840 mm between jambs. The model opening is 1971 mm high above the dry
+              bathroom floor. The model panel is 885 × 1985 mm. The family reports 850 × 2100 mm. The
+              proposed finished openings are 800 or 750 mm. Enter only what you measure on site.
+            </p>
+            <p>
+              Photograph the hardware label or fitting sheet. Check side and top overlap, rail travel,
+              handle stops and clear passage against that kit.
+            </p>
+          </details>
+        </details>
+        <details id="tools">
+          <summary>Survey tools</summary>
+          <details id="visit">
+            <summary>Visit details &amp; reference level</summary>
+            <div class="fields">
+              <label>Measured by<input id="who" autocomplete="name" /></label>
+              <label>Visit date<input id="date" type="date" /></label>
+              <label>Instrument<input id="tool" placeholder="Tape or laser model" /></label>
+              <label>Fixed mark (R0)<input id="datum" placeholder="Mark and location" /></label>
+            </div>
+            <p>
+              Photograph a stable mark and label it R0. Use a level or laser to carry that height
+              between rooms. Record whether the floor at A is above (+) or below (−) it.
+            </p>
+          </details>
+          <details id="areaPhotos">
+            <summary id="phototitle">Area photos</summary>
+            <div id="pictures"></div>
+            <label class="file"
+              >Add area photos<input id="photo" type="file" multiple accept="image/*"
+            /></label>
+            <p>Smaller copies travel with the readings. Keep the originals for detail.</p>
+          </details>
+          <div class="toolactions">
+            <button id="add" type="button">Add a measurement</button>
+            <button id="print" type="button">Print this area</button>
+            <label class="file"
+              >Import a handover<input id="import" type="file" accept=".json,application/json"
+            /></label>
+          </div>
+        </details>
+      </div>
+    </main>
+    <dialog id="steps" aria-labelledby="stepstitle">
+      <div class="dialoghead">
+        <h2 id="stepstitle">All steps</h2>
+        <button class="close" type="button" aria-label="Close steps">×</button>
+      </div>
+      <p id="stepsarea"></p>
+      <div id="steplist"></div>
+    </dialog>
+    <dialog id="send" aria-labelledby="sendtitle">
+      <div class="dialoghead">
+        <h2 id="sendtitle">Send readings</h2>
+        <button class="close" type="button" aria-label="Close handover">×</button>
+      </div>
+      <p id="overall"></p>
+      <ul id="breakdown"></ul>
+      <p>
+        Send the file to Thomas. It includes your readings, notes and photos. You can send what you have
+        and keep measuring later.
+      </p>
+      <div class="dlgbtns">
+        <button class="primary" id="export" type="button">Download file</button>
+        <button id="share" type="button" hidden>Share file…</button>
+      </div>
+      <p id="sendresult" role="status"></p>
+    </dialog>
+    <dialog id="custom" aria-labelledby="customtitle">
+      <form id="customform">
+        <h2 id="customtitle">Add a measurement</h2>
+        <label
+          >What are you measuring?<input
+            id="ctitle"
+            required
+            maxlength="160"
+            placeholder="e.g. Window sill depth" /></label
+        ><label
+          >Start point<input
+            id="cfrom"
+            required
+            maxlength="280"
+            placeholder="Name the exact edge, mark or face" /></label
+        ><label
+          >End point<input
+            id="cto"
+            required
+            maxlength="280"
+            placeholder="Use the same labels on your photo" /></label
+        ><label
+          ><input id="csigned" type="checkbox" style="width: auto; min-height: auto" /> Signed height
+          relative to R0</label
+        >
+        <div class="dlgbtns">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="primary" type="submit">Add</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="printonly" id="paper"></div>
+    <script>
+      "use strict";
+      const MODEL = {
+        file: "Limonia - house and garden.blend",
+        sha256: "19767406e11929f60b3d6006a69dc7fbf570ec988a9b51664d6daf09218bcd7f",
+        baseline: "2026-12-07 · complete envelope; bathroom sheets Rev. 00",
+      };
+      const SCHEMA = "limonia.site-survey.v1";
+      const groups = {
+        leaf: [
+          "Door panel",
+          "Measure the physical panel edge to edge, including any permanent lipping. Leave readings blank if the panel is unavailable.",
+        ],
+        jamb: [
+          "Opening & passage",
+          "Measure both sides at the same marked height. Record whether the faces are finished or bare. If this opening is only proposed, mark it inaccessible and measure the existing wall in Parking wall & track.",
+        ],
+        track: [
+          "Parking wall & track",
+          "Work on the landing side. Note plates, trim, handles, beams and stops that use up space. Photograph the track or its fitting sheet.",
+        ],
+        shell: [
+          "Room shell",
+          "Mark the corners at one level and measure straight between the letters shown. Record the surface you used. If a wall blocks a diagonal, skip it.",
+        ],
+        levels: [
+          "Heights & openings",
+          "Take vertical readings from the current floor under the point. Record unfinished surfaces and link each room to the common R0 mark.",
+        ],
+        services: [
+          "Window & plumbing",
+          "Record visible existing points, their offsets and photos. For concealed items choose “Inaccessible” and describe what you can see.",
+        ],
+        stair: [
+          "Stair & beam",
+          "Use the fixed beam as a reference. Record existing levels and headroom that determine the proposed stair.",
+        ],
+        site: [
+          "Outdoor references",
+          "Use permanent masonry, thresholds and tread edges. Identify both endpoints in a photo for any extra measurements.",
+        ],
+      };
+      const areas = [
+        [
+          "door",
+          "Upstairs",
+          "Bathroom sliding door",
+          "From the landing, face the bathroom. The parking end is the end toward the proposed shower. Identify this jamb and the opposite closing jamb in your photo.",
+          ["leaf", "jamb", "track"],
+        ],
+        [
+          "bath",
+          "Upstairs",
+          "Bathroom shell",
+          "Use the existing west window wall as A–B. Facing that wall, A is the left corner (toward the proposed basin) and B the right corner. C is across from B; D is across from A.",
+          ["shell", "levels", "services"],
+        ],
+        [
+          "westbed",
+          "Upstairs",
+          "West bedroom",
+          "Use the courtyard-facing wall as A–B. Facing that wall from inside, A is its left corner and B its right. C is across from B; D across from A.",
+          ["shell", "levels"],
+        ],
+        [
+          "stairbed",
+          "Upstairs",
+          "Stair-side bedroom",
+          "Use the courtyard-facing wall of the existing bay as A–B. Facing it, A is on the left and B on the right. C is across from B; D across from A. Record any missing proposed partition.",
+          ["shell", "levels"],
+        ],
+        [
+          "kitchen",
+          "Downstairs",
+          "Kitchen & stair bay",
+          "Use the courtyard-facing wall of the middle bay as A–B. Facing it, A is on the left and B on the right. C is across from B; D across from A.",
+          ["shell", "levels", "stair"],
+        ],
+        [
+          "living",
+          "Downstairs",
+          "Living room / stone arcade",
+          "Use the courtyard-facing wall of the stone arcade as A–B. Facing it, A is on the left and B on the right. C is across from B; D across from A.",
+          ["shell", "levels"],
+        ],
+        [
+          "office",
+          "Downstairs",
+          "Office / left bay",
+          "Use the courtyard-facing wall as A–B. Facing it, A is on the left and B on the right. C is across from B; D across from A.",
+          ["shell", "levels"],
+        ],
+        [
+          "rear",
+          "Downstairs",
+          "Rear bathroom",
+          "Use the wall containing the passage to the office as A–B. Facing it, A is on the left and B on the right. C is across from B; D across from A.",
+          ["shell", "levels"],
+        ],
+        [
+          "exterior",
+          "Outside",
+          "Garden & courtyard",
+          "Identify the courtyard and garden thresholds and the original stone stair in your photos. Give other features their own labeled points.",
+          ["site"],
+        ],
+      ];
+      // Intersections of the inside masonry faces in the Blender model named above.
+      // XY is in world metres. Each opening is measured along its named edge from the first mark.
+      // A boundary can continue across an opening to a projected mark on the opposite wall.
+      const roomPlans = {
+        bath: {
+          // U01, U04, U08 and the inside face of the short U09 return
+          reference: "West window wall",
+          corners: {
+            A: [-4.2575, -1.34],
+            B: [-4.3457, 0.8625],
+            C: [-2.2136, 0.8593],
+            D: [-2.2009, -1.3586],
+          },
+          openings: [
+            ["AB", 0.7236, 1.3801, "window"],
+            ["CD", 0, 1.4993, "passage", "To landing"],
+          ],
+          marks: {
+            C: "Mark C on the back wall, in line with the bathroom side of the short entrance wall",
+          },
+          guide:
+            "The window is in A–B. Across the room, the short entrance wall starts at D and ends before C. Mark C by continuing that line to the back wall.",
+        },
+        westbed: {
+          // U06, U01, bedroom faces of U08/U09, U04 and U02
+          reference: "Courtyard wall",
+          outline: "ABCEFD",
+          corners: {
+            A: [-0.7601, -5.2763],
+            B: [-4.105, -5.1457],
+            C: [-4.2514, -1.4901],
+            D: [-0.8503, 0.8572],
+            E: [-2.0448, -1.5251],
+            F: [-2.0722, 0.859],
+          },
+          openings: [
+            ["AB", 1.2209, 2.2166],
+            ["EF", 0.8851, 2.3843],
+            ["DA", 0.5602, 1.3853],
+          ],
+          marks: {
+            C: "Corner C where the outside wall meets the bathroom partition",
+            E: "Corner E where the bathroom partition turns toward the back wall",
+            F: "Mark F on the back wall, in line with the bedroom face of the short return",
+          },
+          guide:
+            "The bedroom wraps around the bathroom. Follow C, E, F and D around the return. The wall ends partway from E to F. Skip any straight check that the partition blocks.",
+        },
+        stairbed: {
+          // U07, U02, the courtyard face of the existing U10 partition and U03
+          reference: "Courtyard wall",
+          corners: {
+            A: [2.685, -5.3351],
+            B: [-0.552, -5.2819],
+            C: [-0.615, -1.0896],
+            D: [2.7715, -1.094],
+          },
+          openings: [
+            ["AB", 1.2052, 2.1653],
+            ["CD", 0, 1.075],
+            ["CD", 3.375, 3.3865],
+          ],
+          marks: {
+            C: "Mark C on the side wall, in line with the bedroom face of the landing partition",
+            D: "Mark D on the opposite wall, on the same partition line",
+          },
+          guide:
+            "C–D follows the existing short partition beside the landing. Extend its face to the side walls to locate C and D.",
+        },
+        kitchen: {
+          // G09, G02, G06, G03
+          reference: "Courtyard wall",
+          corners: {
+            A: [2.7191, -5.2048],
+            B: [-0.455, -5.1787],
+            C: [-0.5349, 0.8455],
+            D: [2.6962, 0.885],
+          },
+          openings: [
+            ["AB", 0.5491, 1.1991, "arch"],
+            ["AB", 2.0892, 2.7042, "arch"],
+            ["BC", 1.4889, 2.499],
+            ["DA", 0.605, 1.325, "arch"],
+            ["DA", 2.31, 2.905, "arch"],
+            ["DA", 3.785, 4.805],
+          ],
+          guide:
+            "Find the paired arches on A–B. The opening to the office is on B–C and the passage to the living room is on D–A.",
+        },
+        living: {
+          // G10, living-room face of G03, G07, G04
+          reference: "Courtyard wall",
+          corners: {
+            A: [6.5402, -5.4925],
+            B: [3.0011, -5.397],
+            C: [3.1279, 0.9209],
+            D: [6.6792, 0.8042],
+          },
+          openings: [
+            ["AB", 0.1002, 3.3864],
+            ["BC", 1.4773, 2.4975],
+            ["BC", 3.3777, 3.9728, "arch"],
+            ["BC", 4.958, 5.6781, "arch"],
+            ["DA", 3.4851, 6.1707],
+          ],
+          guide:
+            "The wide courtyard opening is on A–B. The garden opening is around the corner on D–A.",
+        },
+        office: {
+          // G08, G01, office face of G11, G02
+          reference: "Courtyard wall",
+          corners: {
+            A: [-0.9101, -5.17],
+            B: [-4.1265, -5.1243],
+            C: [-4.2715, -0.746],
+            D: [-0.9688, -0.747],
+          },
+          openings: [
+            ["AB", 0.2159, 2.3251],
+            ["CD", 1.2915, 2.1365],
+            ["DA", 1.9332, 2.9433],
+          ],
+          guide:
+            "A–B faces the courtyard. The door to the rear bathroom is on C–D and the kitchen arch is on D–A.",
+        },
+        rear: {
+          // Rear face of G11, G01, G05, G02
+          reference: "Wall to the office",
+          corners: {
+            A: [-0.9713, -0.5611],
+            B: [-4.2766, -0.5915],
+            C: [-4.3199, 0.7183],
+            D: [-0.988, 0.7],
+          },
+          openings: [
+            ["AB", 1.1638, 2.0088],
+            ["CD", 1.48, 1.97, "window", "High window"],
+          ],
+          guide:
+            "The doorway in A–B leads to the office. The high window is in the opposite long wall.",
+        },
+      };
+      const byArea = Object.fromEntries(areas.map((a) => [a[0], a]));
+      const def = (key, title, from, to, mark = "", signed = false) => ({
+        key,
+        title,
+        from,
+        to,
+        mark,
+        signed,
+      });
+      const defs = {
+        leaf: [
+          def(
+            "LW",
+            "Panel width",
+            "One vertical edge of the loose or accessible panel",
+            "Opposite edge, halfway up",
+            "width",
+          ),
+          def(
+            "LH",
+            "Panel height",
+            "Bottom edge of the panel",
+            "Top edge at the same side, excluding hangers",
+            "height",
+          ),
+          def(
+            "LT",
+            "Panel thickness",
+            "Front face of the solid panel",
+            "Back face at the edge, excluding the handle",
+            "thickness",
+          ),
+        ],
+        jamb: [
+          ...[
+            [100, "bottom"],
+            [1000, "middle"],
+            [null, "top"],
+          ].map(([h, pos]) =>
+            def(
+              "W" + pos[0].toUpperCase(),
+              "Opening width · " + pos,
+              "Parking-side jamb, " + (h ? h + " mm above the floor" : "100 mm below the head"),
+              "Closing-side jamb at exactly the same level",
+              "jamb",
+            ),
+          ),
+          ...["parking", "middle", "closing"].map((p, i) =>
+            def(
+              "H" + (i + 1),
+              "Opening height · " + p,
+              "Floor at " + (i === 1 ? "the centre" : p + " jamb"),
+              "Underside of the head directly above",
+              "height",
+            ),
+          ),
+          def(
+            "NET",
+            "Usable passage · fully open",
+            "Edge of parked panel or other obstruction",
+            "Opposite jamb/stop at the narrowest passage",
+            "net",
+          ),
+          def(
+            "OFF",
+            "Locate the opening",
+            "Inside corner where the entrance wall meets the shower-end wall",
+            "Parking-side jamb along the bathroom face of the entrance wall",
+            "park",
+          ),
+          def(
+            "THK",
+            "Wall thickness at jamb",
+            "Bathroom face beside the opening",
+            "Landing face directly opposite, excluding trim",
+          ),
+        ],
+        track: [
+          def(
+            "WALL",
+            "Existing entrance wall length",
+            "Shower-end inside corner of the entrance wall",
+            "Opposite inside corner along the same face and horizontal level; note landing or room side",
+            "park",
+          ),
+          def(
+            "PARK",
+            "Clear parking run",
+            "Parking-side jamb on the landing face",
+            "First obstruction toward the shower end at panel height",
+            "park",
+          ),
+          def(
+            "C1",
+            "Ceiling at parking end",
+            "Floor directly beneath the far end of the parked panel",
+            "Lowest timber or obstruction in the path of the track",
+            "height",
+          ),
+          def(
+            "C2",
+            "Ceiling at closing end",
+            "Floor below the closing jamb",
+            "Lowest timber or obstruction above the track at that end",
+            "height",
+          ),
+          def(
+            "RUN",
+            "Actual stop-to-stop travel",
+            "Mark on the wall at one panel edge when closed",
+            "Position of the same edge with the panel fully open",
+            "park",
+          ),
+          def(
+            "RH",
+            "Current rail height",
+            "Floor below the parking jamb",
+            "Centre of rail at that jamb; identify rail in photo",
+            "height",
+          ),
+          def(
+            "OV1",
+            "Closed overlap · parking jamb",
+            "Parking jamb face projected onto the closed leaf",
+            "Panel edge beyond that jamb",
+            "width",
+          ),
+          def(
+            "OV2",
+            "Closed overlap · closing jamb",
+            "Closing jamb face projected onto the closed leaf",
+            "Panel edge beyond that jamb",
+            "width",
+          ),
+        ],
+        levels: [
+          def(
+            "CA",
+            "Ceiling height at A",
+            "Current floor at corner A",
+            "Underside of the ceiling vertically above A",
+            "A",
+          ),
+          def(
+            "CC",
+            "Ceiling height at C",
+            "Current floor at corner C",
+            "Underside of the ceiling vertically above C",
+            "C",
+          ),
+          def(
+            "R0",
+            "Floor elevation at A",
+            "Common reference R0, transferred by level",
+            "Floor at A, positive above R0 or negative below",
+            "A",
+            true,
+          ),
+          def(
+            "J1",
+            "Locate a shared doorway",
+            "Named corner on the wall containing the doorway (write the corner and adjoining room in Notes)",
+            "Nearest jamb along that wall, at the marked level",
+          ),
+          def(
+            "JW",
+            "Shared doorway width",
+            "Near jamb from the preceding reading",
+            "Far jamb at the same height",
+          ),
+          def(
+            "JT",
+            "Shared doorway reveal depth",
+            "Room-side face at the near jamb",
+            "Face of the wall in the adjoining room; photograph both sides",
+          ),
+        ],
+        services: [
+          def(
+            "WL",
+            "Window start along A–B",
+            "A on window wall",
+            "Near window jamb, horizontal offset along A–B",
+            "AB",
+          ),
+          def("WW", "Window width", "Near window jamb", "Far window jamb at sill level", "AB"),
+          def(
+            "WS",
+            "Sill height",
+            "Current floor directly below middle of window",
+            "Top of existing sill",
+          ),
+          def(
+            "WH",
+            "Window head height",
+            "Same floor point below middle of window",
+            "Underside of existing window head",
+          ),
+          def(
+            "PY",
+            "Waste pipe centre along wall",
+            "B / fixed end wall nearest proposed WC",
+            "Centre of exposed vertical pipe, parallel to A–B",
+            "B",
+          ),
+          def(
+            "PX",
+            "Waste pipe centre off wall",
+            "Existing west masonry or wall face, identified in photo",
+            "Centre of same pipe, perpendicular to wall",
+            "AB",
+          ),
+        ],
+        stair: [
+          def(
+            "F2F",
+            "Floor to floor",
+            "Marked existing floor at foot of proposed stair",
+            "Upper landing floor, via common level reference; note both marks",
+          ),
+          def(
+            "BEAM",
+            "Beam underside height",
+            "Floor below retained beam at proposed entry tread",
+            "Lowest face of beam directly above; mark point in photo",
+          ),
+          def(
+            "BEAMLOC",
+            "Beam position",
+            "Courtyard-facing inside wall A–B",
+            "Near face of retained beam, horizontally along proposed walking line",
+          ),
+          def(
+            "BEAMD",
+            "Beam thickness in plan",
+            "Near face of retained beam",
+            "Far face along same line as preceding reading",
+          ),
+        ],
+        site: [
+          def(
+            "CW",
+            "Courtyard opening width",
+            "Left masonry jamb when viewed from courtyard",
+            "Right masonry jamb at 1000 mm above threshold",
+          ),
+          def(
+            "GW",
+            "Garden opening width",
+            "Left masonry jamb when viewed from garden",
+            "Right masonry jamb at 1000 mm above threshold",
+          ),
+          def(
+            "CL",
+            "Courtyard threshold level",
+            "R0 transferred to courtyard opening",
+            "Top of existing sill at centre; positive above R0",
+            "",
+            true,
+          ),
+          def(
+            "GL",
+            "Garden threshold level",
+            "R0 transferred to garden opening",
+            "Top of existing sill at centre; positive above R0",
+            "",
+            true,
+          ),
+          def(
+            "SW",
+            "Original stair width",
+            "Left edge of lowest stone tread facing uphill",
+            "Right edge of same tread at its front edge",
+          ),
+        ],
+      };
+      const areasRef = {
+        door: "upper bathroom east wall; oak privacy slider",
+        bath: "upper bathroom northwest return",
+        westbed: "upper left room",
+        stairbed: "upper stair-side bedroom / landing",
+        kitchen: "middle room",
+        living: "stone arcade",
+        office: "left bay",
+        rear: "rear room",
+        exterior: "courtyard, garden and original stair",
+      };
+      const surfaceOptions = [
+        "",
+        "Existing finished faces",
+        "Exposed masonry / structure",
+        "Physical door or fitting",
+        "Mixed surfaces — see notes",
+      ];
+      const stateOptions = ["Measured", "Estimated", "Inaccessible"];
+      const $ = (id) => document.getElementById(id);
+      function el(tag, cls, content) {
+        const item = document.createElement(tag);
+        if (cls) item.className = cls;
+        if (content !== undefined) item.textContent = content;
+        return item;
+      }
+      const localDate = () => {
+        const d = new Date();
+        return [
+          d.getFullYear(),
+          String(d.getMonth() + 1).padStart(2, "0"),
+          String(d.getDate()).padStart(2, "0"),
+        ].join("-");
+      };
+      const blank = () => ({
+        modelReference: { ...MODEL },
+        meta: { who: "", date: localDate(), tool: "", datum: "" },
+        records: {},
+        custom: [],
+        photos: [],
+      });
+      let observedRevision = null;
+      let state = blank(),
+        area = "door",
+        group = "leaf",
+        db,
+        change = 0,
+        durable = 0,
+        photoJobs = 0;
+      const fullId = (areaId, groupId, key) => [areaId, groupId, key].join(".");
+      function roomEdges(plan) {
+        const outline = plan.outline || "ABCD";
+        return Array.from(outline, (key, i) => key + outline[(i + 1) % outline.length]);
+      }
+      function definitions(a, g) {
+        if (g !== "shell") return defs[g];
+        const plan = roomPlans[a];
+        const edges = roomEdges(plan);
+        const point = (key) => plan.marks?.[key] || "Inside corner " + key + " at the marked level";
+        const pairs = [...edges, "AC", "BD"];
+        // Keep the original C–D point ID available when opening an earlier bedroom survey.
+        if (!edges.includes("CD")) pairs.push("CD");
+        return pairs.map((pair) => {
+          const label = pair[0] + "–" + pair[1];
+          let title = "Wall " + label;
+          if (!edges.includes(pair))
+            title = pair === "CD" ? "Straight check C–D (if visible)" : "Diagonal " + label;
+          if (pair === "EF") title = "Return line " + label;
+          return def(pair, title, point(pair[0]), point(pair[1]), pair);
+        });
+      }
+      function orientation(a) {
+        return [byArea[a][3], roomPlans[a]?.guide].filter(Boolean).join(" ");
+      }
+      function entries(a, g) {
+        return [
+          ...definitions(a, g).map((z) => ({ ...z, id: fullId(a, g, z.key), area: a, group: g })),
+          ...state.custom.filter((z) => z.area === a && z.group === g),
+        ];
+      }
+      function allEntries() {
+        return areas.flatMap((a) => a[4].flatMap((g) => entries(a[0], g)));
+      }
+      const hasNumber = (v) => typeof v === "number" && Number.isFinite(v);
+      function hasInfo(r) {
+        return (
+          r &&
+          (hasNumber(r.value) ||
+            hasNumber(r.repeat) ||
+            r.note ||
+            r.photo ||
+            r.surface ||
+            r.status !== "Measured")
+        );
+      }
+      const measured = (r) => r?.status === "Measured" && hasNumber(r.value);
+      function msg(s, bad = false) {
+        $("save").textContent = s;
+        $("save").classList.toggle("notice", bad);
+      }
+      function write() {
+        const stamp = ++change;
+        if (!db) {
+          msg("Saved in this tab only. Use Send readings before closing.", true);
+          return;
+        }
+        msg("Saving…");
+        try {
+          const snapshot = structuredClone(state),
+            revision = uid();
+          const t = db.transaction("draft", "readwrite"),
+            store = t.objectStore("draft"),
+            previous = store.get(SCHEMA);
+          let collision = false;
+          previous.onsuccess = () => {
+            if ((previous.result?.localRevision ?? null) !== observedRevision) {
+              collision = true;
+              return;
+            }
+            snapshot.localRevision = revision;
+            store.put(snapshot, SCHEMA);
+          };
+          t.oncomplete = () => {
+            if (collision) {
+              db = null;
+              msg(
+                "A newer draft exists in another tab. Use Send readings to keep this copy before reloading.",
+                true,
+              );
+              return;
+            }
+            observedRevision = revision;
+            durable = Math.max(durable, stamp);
+            if (stamp === change) msg("Saved on this device");
+          };
+          t.onerror = t.onabort = () => {
+            if (stamp === change)
+              msg("Device storage unavailable. Use Send readings before closing.", true);
+          };
+        } catch {
+          msg("Device storage unavailable. Use Send readings before closing.", true);
+        }
+      }
+      function openDraft() {
+        return new Promise((resolve) => {
+          let req;
+          try {
+            req = indexedDB.open("Limonia-site-fieldbook", 1);
+          } catch {
+            return resolve();
+          }
+          req.onupgradeneeded = () => req.result.createObjectStore("draft");
+          req.onerror = req.onblocked = () => resolve();
+          req.onsuccess = () => {
+            db = req.result;
+            const get = db.transaction("draft").objectStore("draft").get(SCHEMA);
+            get.onsuccess = () => {
+              if (get.result) {
+                state = get.result;
+                observedRevision = state.localRevision ?? null;
+              }
+              resolve();
+            };
+            get.onerror = () => resolve();
+          };
+        });
+      }
+      window.addEventListener("beforeunload", (e) => {
+        if (change > durable || photoJobs) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+      const positionKey = SCHEMA + ".position";
+      const areaSteps = (a) => byArea[a][4].flatMap((g) => entries(a, g));
+      const answered = (r) => hasNumber(r?.value) || r?.status === "Inaccessible";
+      let current;
+      function firstOpen(steps) {
+        return steps.find((z) => !answered(state.records[z.id])) || steps[0];
+      }
+      function startPoint(restore) {
+        const all = allEntries();
+        if (restore) {
+          try {
+            const id = localStorage.getItem(positionKey);
+            const saved = all.find((z) => z.id === id);
+            if (saved) return saved;
+          } catch {}
+        }
+        const last = Object.entries(state.records).sort((a, b) =>
+          (b[1].modifiedAt || "").localeCompare(a[1].modifiedAt || ""),
+        )[0];
+        return firstOpen(areaSteps(all.find((z) => z.id === last?.[0])?.area || "door"));
+      }
+      function choose(z, focus = true) {
+        if (z.area !== area) {
+          $("tools").open = false;
+          $("guidepanel").open = false;
+        }
+        const changedGroup = z.group !== group || z.area !== area;
+        current = z;
+        area = z.area;
+        group = z.group;
+        $("areas").value = area;
+        $("floor").textContent = byArea[area][1];
+        $("groupTitle").textContent = groups[group][0];
+        $("question").textContent = z.title;
+        $("value").setAttribute("aria-label", z.title + " in millimetres");
+        $("from").textContent = z.from;
+        $("to").textContent = z.to;
+        $("guide").textContent = orientation(area);
+        $("groupHelp").textContent = groups[group][1];
+        $("doorreview").hidden = area !== "door";
+        $("guidepanel").querySelector("summary").textContent =
+          group === "shell" ? "Where to mark the corners" : "Measuring guide";
+        $("record").dataset.id = z.id;
+        const r = state.records[z.id] || {};
+        for (const control of $("record").querySelectorAll("[data-field]")) {
+          const field = control.dataset.field;
+          control.value = r[field] ?? (field === "status" ? "Measured" : "");
+          if (control.type === "number") {
+            control.min = z.signed ? "" : "0";
+            control.inputMode = z.signed ? "text" : "decimal";
+          }
+        }
+        $("extras").open = false;
+        if (changedGroup) $("doorreview").open = false;
+        const steps = areaSteps(area),
+          i = steps.findIndex((step) => step.id === z.id);
+        $("stepcount").textContent = "Step " + (i + 1) + " of " + steps.length;
+        $("progress").style.width = ((i + 1) / steps.length) * 100 + "%";
+        $("back").disabled = i === 0;
+        $("next").dataset.last = String(i === steps.length - 1);
+        draw();
+        photos();
+        reflect();
+        try {
+          localStorage.setItem(positionKey, z.id);
+        } catch {}
+        if (focus) {
+          $("question").focus({ preventScroll: true });
+          if ($("question").getBoundingClientRect().top < 0)
+            $("question").scrollIntoView({ block: "start" });
+        }
+      }
+      function validStep() {
+        const invalid = $("record").querySelector("input:invalid");
+        if (!invalid) return true;
+        if ($("extras").contains(invalid)) $("extras").open = true;
+        invalid.reportValidity();
+        return false;
+      }
+      function move(delta) {
+        if (!validStep()) return;
+        const steps = areaSteps(area),
+          i = steps.findIndex((z) => z.id === current.id);
+        if (delta > 0 && i === steps.length - 1) return openHandover();
+        if (steps[i + delta]) choose(steps[i + delta]);
+      }
+      $("next").onclick = () => move(1);
+      $("back").onclick = () => move(-1);
+      $("value").onkeydown = (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          move(1);
+        }
+      };
+      $("areas").onchange = (e) => {
+        if (validStep()) choose(firstOpen(areaSteps(e.target.value)));
+        else e.target.value = area;
+      };
+      function readingLabel(r) {
+        if (!r) return "";
+        if (r.status === "Inaccessible") return "Inaccessible";
+        if (hasNumber(r.value)) return (r.status === "Estimated" ? "≈ " : "") + r.value + " mm";
+        return r.status === "Estimated" ? "Estimate" : "Notes";
+      }
+      function openSteps() {
+        if (!validStep()) return;
+        $("stepsarea").textContent = byArea[area][2];
+        const list = $("steplist");
+        list.replaceChildren();
+        for (const g of byArea[area][4]) {
+          list.append(el("h3", "", groups[g][0]));
+          for (const z of entries(area, g)) {
+            const b = el("button", "steplink", z.title);
+            b.type = "button";
+            if (z.id === current.id) b.setAttribute("aria-current", "step");
+            b.append(el("span", "", readingLabel(state.records[z.id])));
+            b.onclick = () => {
+              $("steps").close();
+              choose(z);
+            };
+            list.append(b);
+          }
+        }
+        $("steps").showModal();
+        list.querySelector('[aria-current="step"]').scrollIntoView({ block: "nearest" });
+      }
+      $("allsteps").onclick = openSteps;
+      for (const button of document.querySelectorAll("dialog .close")) {
+        button.onclick = () => button.closest("dialog").close();
+      }
+      function setRecord(id, updates) {
+        const r = state.records[id] || {
+          status: "Measured",
+          value: null,
+          repeat: null,
+          surface: "",
+          photo: "",
+          note: "",
+        };
+        if ("value" in updates || "repeat" in updates) {
+          delete r.label;
+          delete r.from;
+          delete r.to;
+        }
+        Object.assign(r, updates, {
+          recordedOn: state.meta.date,
+          measuredBy: state.meta.who,
+          instrument: state.meta.tool,
+          modifiedAt: new Date().toISOString(),
+        });
+        if (hasInfo(r)) state.records[id] = r;
+        else delete state.records[id];
+      }
+      function reflect() {
+        const r = state.records[current.id] || {};
+        const off = r.status === "Inaccessible";
+        $("value").disabled = $("repeat").disabled = off;
+        $("value").placeholder = off ? "Inaccessible" : "Enter size";
+        $("readcheck").textContent = off
+          ? "Marked inaccessible. You can add a reason or photo."
+          : hasNumber(r.value) && hasNumber(r.repeat)
+            ? "Repeat differs by " + Number(Math.abs(r.value - r.repeat).toFixed(3)) + " mm."
+            : r.status === "Estimated"
+              ? "Estimate. Excluded from measured checks."
+              : "";
+        $("next").textContent =
+          $("next").dataset.last === "true"
+            ? "Review readings →"
+            : hasInfo(state.records[current.id])
+              ? "Next →"
+              : "Skip for now →";
+        progress();
+      }
+      $("record").addEventListener("input", (e) => {
+        const input = e.target,
+          f = input.dataset.field;
+        if (!f) return;
+        const updates = {};
+        if (input.type === "number") {
+          if (!input.validity.valid) {
+            input.reportValidity();
+            return;
+          }
+          updates[f] = input.value === "" ? null : input.valueAsNumber;
+        } else {
+          const r = state.records[current.id] || {};
+          if (
+            f === "status" &&
+            input.value === "Inaccessible" &&
+            (hasNumber(r.value) || hasNumber(r.repeat))
+          ) {
+            if (!confirm("Mark this point inaccessible and clear its two readings?")) {
+              input.value = r.status;
+              return;
+            }
+            updates.value = updates.repeat = null;
+            $("value").value = $("repeat").value = "";
+          }
+          updates[f] = input.value;
+        }
+        setRecord(current.id, updates);
+        reflect();
+        write();
+      });
+      function progress() {
+        let text = "";
+        const get = (a, g, k) => {
+          const r = state.records[fullId(a, g, k)];
+          return measured(r) ? r.value : null;
+        };
+        if (group === "shell") {
+          const [ab, bc, cd, da, ac, bd] = ["AB", "BC", "CD", "DA", "AC", "BD"].map((k) =>
+            get(area, group, k),
+          );
+          if ([ab, bc, cd, da, ac, bd].every(hasNumber)) {
+            function apex(l, r) {
+              const x = (l * l + ac * ac - r * r) / (2 * ac);
+              return [x, Math.sqrt(Math.max(0, l * l - x * x))];
+            }
+            const valid = (l, r) => Math.abs(l - r) < ac && ac < l + r;
+            if (!valid(ab, bc) || !valid(da, cd))
+              text =
+                "The sides and diagonal AC cannot form these triangles. Recheck the corner labels and readings.";
+            else {
+              const [xb, yb] = apex(ab, bc),
+                [xd, yd] = apex(da, cd);
+              const predicted = Math.hypot(xb - xd, yb + yd);
+              text =
+                "Four-corner check · Measured BD " +
+                bd +
+                " mm; other five readings predict " +
+                Math.round(predicted) +
+                " mm. Difference " +
+                Math.round(Math.abs(bd - predicted)) +
+                " mm for the four marks A, B, C and D.";
+            }
+          }
+        }
+        if (area === "door") {
+          const widths = ["WB", "WM", "WT"].map((k) => get(area, "jamb", k));
+          const width = get(area, "leaf", "LW"),
+            height = get(area, "leaf", "LH");
+          const fit = [];
+          if (group === "jamb" && widths.every(hasNumber)) {
+            fit.push("Jambs range from " + Math.min(...widths) + " to " + Math.max(...widths) + " mm.");
+            if (hasNumber(width)) {
+              const spare = Number((width - Math.max(...widths)).toFixed(2));
+              fit.push(
+                spare < 0
+                  ? "The panel is " + -spare + " mm narrower than the widest gap."
+                  : "Closed overlap at the widest gap: " +
+                      spare +
+                      " mm total (" +
+                      spare / 2 +
+                      " mm per side if centred).",
+              );
+            }
+            const net = get(area, "jamb", "NET");
+            fit.push(
+              hasNumber(net)
+                ? "Measured usable passage: " + net + " mm."
+                : "Measure usable passage separately with the panel fully open.",
+            );
+          }
+          if (group === "track" && hasNumber(height)) {
+            const heights = ["C1", "C2"].map((k) => get(area, "track", k));
+            if (heights.every(hasNumber))
+              fit.push(
+                "Lowest measured ceiling minus panel height: " +
+                  Number((Math.min(...heights) - height).toFixed(2)) +
+                  " mm for floor gap and overhead hardware together. Check the kit and any lower point along the rail.",
+              );
+          }
+          text = fit.join(" ");
+        }
+        $("checks").textContent = text;
+      }
+      function drawRoomPlan(ctx, plan, groupId, highlight, pointKey) {
+        const { corners, openings } = plan;
+        const outline = plan.outline || "ABCD";
+        const edges = roomEdges(plan);
+
+        // Rotate the whole plan so its longer run fits a phone. Keep its angles and one scale for XY.
+        const [ax, ay] = corners.A;
+        const [bx, by] = corners.B;
+        const length = Math.hypot(bx - ax, by - ay);
+        const ux = (bx - ax) / length,
+          uy = (by - ay) / length;
+        const local = Object.entries(corners).map(([key, [x, y]]) => [
+          key,
+          (x - ax) * ux + (y - ay) * uy,
+          (x - ax) * uy - (y - ay) * ux,
+        ]);
+        const extent = (values) => Math.max(...values) - Math.min(...values);
+        const wide = extent(local.map((p) => p[1])) > extent(local.map((p) => p[2]));
+        const rotated = local.map(([k, u, v]) => (wide ? [k, u, v] : [k, v, -u]));
+        const xs = rotated.map((p) => p[1]),
+          ys = rotated.map((p) => p[2]);
+        const scale = Math.min(380 / extent(xs), 174 / extent(ys));
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const pts = Object.fromEntries(
+          rotated.map(([k, x, y]) => [k, [220 + (x - cx) * scale, 110 + (y - cy) * scale]]),
+        );
+
+        const ink = "#35483c",
+          reference = "#306c59",
+          active = "#a74b29";
+        const stroke = (a, b, color, width, dash = []) => {
+          ctx.beginPath();
+          ctx.moveTo(...a);
+          ctx.lineTo(...b);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.setLineDash(dash);
+          ctx.stroke();
+        };
+        ctx.beginPath();
+        [...outline].forEach((key, i) => (i ? ctx.lineTo(...pts[key]) : ctx.moveTo(...pts[key])));
+        ctx.closePath();
+        ctx.fillStyle = "#f9faf3";
+        ctx.fill();
+
+        // For service readings a colored wall is an orientation cue. The two window spans
+        // below use the actual jambs rather than the two ends of the room.
+        const windowSpan = groupId === "services" && ["WL", "WW"].includes(pointKey);
+        const landmarks = [];
+        for (const edge of edges) {
+          const [a, b] = Array.from(edge, (k) => pts[k]);
+          const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          const dx = (b[0] - a[0]) / distance,
+            dy = (b[1] - a[1]) / distance;
+          const at = (metres) => [a[0] + dx * metres * scale, a[1] + dy * metres * scale];
+          const isActive = highlight === edge && !windowSpan;
+          const color = isActive ? active : edge === "AB" ? reference : ink;
+          let last = a;
+          for (const [, start, end, kind, label] of openings.filter(([side]) => side === edge)) {
+            const p = at(start),
+              q = at(end);
+            stroke(last, p, color, 4.5);
+            // A fine dashed line bridges a door or an unfinished partition. Parallel lines mark a window or raised arch.
+            if (kind === "window" || kind === "arch") {
+              for (const offset of [-2, 2]) {
+                stroke(
+                  [p[0] - dy * offset, p[1] + dx * offset],
+                  [q[0] - dy * offset, q[1] + dx * offset],
+                  color,
+                  1.25,
+                );
+              }
+            } else stroke(p, q, color, 1.6, [3, 4]);
+            if (label)
+              landmarks.push([label, (p[0] + q[0]) / 2 - 18 * dy, (p[1] + q[1]) / 2 + 18 * dx]);
+            if (windowSpan && edge === "AB" && kind === "window") {
+              stroke(pointKey === "WW" ? p : a, pointKey === "WW" ? q : p, active, 4.5);
+            }
+            last = q;
+          }
+          stroke(last, b, color, 4.5);
+        }
+        // Keep the C–D sightline separate from the stepped bedroom perimeter.
+        const spans = ["AC", "BD"];
+        if (!edges.includes("CD")) spans.push("CD");
+        if (groupId === "shell") {
+          for (const pair of spans) {
+            if (pair === "CD" && pair !== highlight) continue;
+            const on = pair === highlight;
+            stroke(pts[pair[0]], pts[pair[1]], on ? active : "#91a08e", on ? 3.1 : 1.25, [5, 5]);
+          }
+        }
+        if (plan === roomPlans.westbed) {
+          landmarks.push(["Bathroom", (pts.C[0] + pts.F[0]) / 2, (pts.C[1] + pts.F[1]) / 2]);
+        }
+        ctx.textAlign = "center";
+        ctx.font = "500 15px system-ui";
+        for (const [label, x, y] of landmarks) {
+          ctx.fillStyle = "#506355";
+          ctx.fillText(label, x, y + 5);
+        }
+        for (const [key, [x, y]] of Object.entries(pts)) {
+          ctx.beginPath();
+          ctx.arc(x, y, 12, 0, Math.PI * 2);
+          ctx.fillStyle = !windowSpan && highlight.includes(key) ? active : ink;
+          ctx.fill();
+          ctx.font = "700 16px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#fff";
+          ctx.fillText(key, x, y + 5.5);
+        }
+        ctx.fillStyle = reference;
+        ctx.font = "600 16px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("A–B · " + plan.reference, 220, 236);
+      }
+      function draw(areaId = area, groupId = group, highlight = current.mark, can = $("sketch")) {
+        const ctx = can.getContext("2d");
+        if (!ctx) return;
+        can.width = 880;
+        can.height = 496;
+        ctx.scale(2, 2);
+        const green = "#146456",
+          ink = "#35483c",
+          gray = "#92a28e",
+          wood = "#d6b898",
+          hot = "#ac502c";
+        const line = (x, y, X, Y, color = ink, width = 2, dash = []) => {
+          ctx.beginPath();
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.moveTo(x, y);
+          ctx.lineTo(X, Y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+        const rect = (x, y, w, h, fill, edge = ink, weight = 1.5) => {
+          ctx.fillStyle = fill;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = weight;
+          ctx.strokeRect(x, y, w, h);
+        };
+        const text = (x, y, s, color = ink, sz = 13) => {
+          ctx.font = "600 " + sz + "px system-ui";
+          ctx.fillStyle = color;
+          ctx.textAlign = "center";
+          ctx.fillText(s, x, y);
+        };
+        const dim = (x, y, X, Y, label, key, offset = 0) => {
+          const color = highlight && highlight === key ? hot : green;
+          line(x, y, X, Y, color, highlight && highlight === key ? 2.8 : 1.6);
+          for (const [a, b] of [
+            [x, y],
+            [X, Y],
+          ])
+            line(a - 3, b + 4, a + 3, b - 4, color, 1.4);
+          const cx = (x + X) / 2,
+            cy = (y + Y) / 2;
+          ctx.font = "600 13px system-ui";
+          const tw = ctx.measureText(label).width + 8;
+          ctx.fillStyle = "#edf0e3";
+          ctx.fillRect(cx - tw / 2 + offset, cy - 9, tw, 18);
+          text(cx + offset, cy + 4, label, color);
+        };
+        if (areaId === "door") {
+          if (groupId === "leaf") {
+            const x = 170,
+              y = 23,
+              w = 88,
+              h = 200,
+              depth = 11;
+            rect(x, y, w, h, wood, ink, 2);
+            for (let dx = 8; dx < w; dx += 12) line(x + dx, y + 1, x + dx, y + h - 1, "#ba9c7d", 0.9);
+            ctx.beginPath();
+            ctx.moveTo(x + w, y);
+            ctx.lineTo(x + w + depth, y - 6);
+            ctx.lineTo(x + w + depth, y + h - 6);
+            ctx.lineTo(x + w, y + h);
+            ctx.closePath();
+            ctx.fillStyle = "#b99b78";
+            ctx.fill();
+            ctx.strokeStyle = ink;
+            ctx.stroke();
+            rect(x + w - 13, y + 93, 5, 23, ink);
+            if (!highlight || highlight === "width") {
+              dim(x, y + h / 2, x + w, y + h / 2, "Width", "width");
+            }
+            if (!highlight || highlight === "height") {
+              line(x - 39, y, x - 3, y, gray, 1);
+              line(x - 39, y + h, x - 3, y + h, gray, 1);
+              dim(x - 33, y, x - 33, y + h, "Height", "height");
+            }
+            if (highlight === "thickness") {
+              line(x + w, y + 15, x + w + depth, y + 9, hot, 5);
+              line(x + w + depth, y + 9, x + w + 35, y + 9, hot, 1.5);
+              text(x + w + 65, y + 14, "Thickness", hot, 15);
+            }
+          } else {
+            rect(15, 49, 405, 149, "#e3e1cf", gray);
+            rect(223, 72, 136, 126, "#fbfaf4");
+            const point = can === $("sketch") ? current.key : "";
+            const closed = point === "OV1" || point === "OV2";
+            const panelX = closed ? 216 : 89;
+            const panelWidth = closed ? 150 : 141;
+            rect(panelX, 65, panelWidth, 132, wood);
+            line(82, 51, 373, 51, ink, 4);
+            for (const x of [panelX + 16, panelX + panelWidth - 23]) line(x, 55, x, 66, ink);
+            line(223, 70, 223, 200, ink, 1.4, [4, 3]);
+            line(15, 198, 421, 198, ink);
+            rect(panelX + panelWidth - 18, 125, 5, 17, ink);
+            if (groupId === "jamb") {
+              const jambY = { WB: 188, WM: 134, WT: 82 }[point] || 217;
+              if (!point || highlight === "jamb") dim(223, jambY, 359, jambY, "Jambs", "jamb");
+              if (!point || point === "NET") dim(230, 110, 359, 110, "Usable gap", "net");
+              const jambX = { H1: 223, H2: 291, H3: 359 }[point];
+              if (!point || jambX) dim(jambX || 391, 72, jambX || 391, 198, "Height", "height");
+            } else {
+              line(24, 22, 416, 30, ink, 2);
+              if (!point || point === "PARK") dim(30, 218, 223, 218, "Parking run", "park");
+              if (!point) dim(223, 218, 359, 218, "Opening", "jamb");
+              if (point === "WALL") dim(15, 218, 420, 218, "Wall length", "park");
+              if (point === "RH") dim(223, 51, 223, 198, "Rail", "height");
+              if (!point || point === "C1" || point === "C2") {
+                const x = point === "C1" ? 89 : 359;
+                dim(x, 22 + ((x - 24) * 8) / 392, x, 198, "Ceiling", "height");
+              }
+              if (closed) {
+                const jamb = point === "OV1" ? 223 : 359;
+                const edge = point === "OV1" ? panelX : panelX + panelWidth;
+                line(jamb, 72, jamb, 198, ink, 1, [4, 3]);
+                line(jamb, 138, edge, 138, hot, 5);
+              }
+            }
+            text(132, 41, "Parking side");
+            text(312, 41, "Closing side");
+          }
+        } else if (areaId === "exterior") {
+          line(39, 180, 158, 180, ink, 4);
+          line(158, 180, 158, 156, ink, 3);
+          line(158, 156, 302, 156, ink, 3);
+          line(302, 156, 302, 93, ink, 3);
+          line(302, 93, 395, 93, ink, 3);
+          line(32, 122, 405, 122, green, 1.5, [6, 4]);
+          text(68, 113, "R0 mark", green);
+          text(219, 180, "Threshold");
+          text(347, 81, "Upper level");
+          dim(275, 122, 275, 156, "Offset", "", 0);
+        } else {
+          drawRoomPlan(
+            ctx,
+            roomPlans[areaId],
+            groupId,
+            highlight,
+            can === $("sketch") ? current.key : "",
+          );
+        }
+        const caption =
+          areaId === "door"
+            ? groupId === "leaf"
+              ? "Measure the panel itself. Width and height exclude the rail and hangers."
+              : "Standing on the landing, looking into the bathroom. The parked leaf can cover part of the gap between jambs."
+            : areaId === "exterior"
+              ? "Level sketch. Use the same R0 mark as the indoors measurements."
+              : byArea[areaId][2] +
+                " model outline. A–B is the " +
+                roomPlans[areaId].reference.toLowerCase() +
+                ". Dashed breaks in the perimeter show open spans. Take dimensions on site.";
+        can.classList.toggle("room-plan", Boolean(roomPlans[areaId]));
+        can.setAttribute(
+          "aria-label",
+          caption +
+            (roomPlans[areaId] && highlight
+              ? " Highlighted reference: " + highlight.split("").join("–") + "."
+              : ""),
+        );
+        if (can === $("sketch")) $("caption").textContent = caption;
+      }
+      function photos() {
+        const list = $("pictures");
+        list.replaceChildren();
+        const here = state.photos.filter((p) => p.area === area);
+        $("phototitle").textContent = "Area photos" + (here.length ? " (" + here.length + ")" : "");
+        for (const p of here) {
+          const row = el("div", "photoitem"),
+            img = el("img");
+          img.src = p.data;
+          img.alt = p.name;
+          const remove = el("button", "", "Remove");
+          remove.type = "button";
+          remove.onclick = () => {
+            if (confirm("Remove photo " + p.id + " from this draft?")) {
+              state.photos = state.photos.filter((v) => v.id !== p.id);
+              for (const [id, r] of Object.entries(state.records)) {
+                if (!r.photo) continue;
+                const refs = r.photo.split(/,\s*/);
+                if (refs.includes(p.id))
+                  setRecord(id, { photo: refs.filter((ref) => ref !== p.id).join(", ") });
+              }
+              $("reference").value = state.records[current.id]?.photo || "";
+              reflect();
+              photos();
+              write();
+            }
+          };
+          row.append(img, el("span", "", p.id + " · " + p.name), remove);
+          list.append(row);
+        }
+      }
+      const uid = () =>
+        crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+      async function smallPhoto(file) {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          const ratio = Math.min(1, 1440 / Math.max(img.naturalWidth, img.naturalHeight));
+          const can = document.createElement("canvas");
+          can.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+          can.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+          const ctx = can.getContext("2d");
+          ctx.fillStyle = "white";
+          ctx.fillRect(0, 0, can.width, can.height);
+          ctx.drawImage(img, 0, 0, can.width, can.height);
+          return can.toDataURL("image/jpeg", 0.8);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      async function attachPhotos(e) {
+        const input = e.target,
+          files = [...input.files],
+          photoArea = area,
+          pointId = input.id === "stepPhoto" ? current.id : null;
+        input.value = "";
+        if (!files.length) return;
+        photoJobs++;
+        $("export").disabled = $("share").disabled = $("import").disabled = true;
+        const failed = [];
+        try {
+          for (const f of files) {
+            try {
+              const data = await smallPhoto(f);
+              const id = "P-" + uid().slice(0, 6).toUpperCase();
+              state.photos.push({
+                id,
+                area: photoArea,
+                name: f.name,
+                data,
+              });
+              if (pointId) {
+                const prior = state.records[pointId]?.photo;
+                const reference = [prior, id].filter(Boolean).join(", ");
+                setRecord(pointId, { photo: reference });
+                if (current.id === pointId) {
+                  $("reference").value = reference;
+                  reflect();
+                }
+              }
+              write();
+            } catch {
+              failed.push(f.name);
+            }
+          }
+        } finally {
+          photoJobs--;
+          if (!photoJobs) $("export").disabled = $("share").disabled = $("import").disabled = false;
+          photos();
+          if ($("send").open) openHandover();
+        }
+        if (failed.length)
+          alert(
+            "Could not read: " +
+              failed.join(", ") +
+              ". Add a JPEG or enter the original filename in the reading notes.",
+          );
+      }
+      $("photo").onchange = $("stepPhoto").onchange = attachPhotos;
+      $("add").onclick = () => {
+        if (!validStep()) return;
+        $("customform").reset();
+        $("custom").showModal();
+        $("ctitle").focus();
+      };
+      $("cancel").onclick = () => $("custom").close();
+      $("customform").onsubmit = (e) => {
+        e.preventDefault();
+        const title = $("ctitle").value.trim(),
+          from = $("cfrom").value.trim(),
+          to = $("cto").value.trim();
+        if (!title || !from || !to) return;
+        const key = "X-" + uid(),
+          z = {
+            ...def(key, title, from, to, "", $("csigned").checked),
+            id: fullId(area, group, key),
+            area,
+            group,
+          };
+        state.custom.push(z);
+        $("custom").close();
+        write();
+        $("tools").open = false;
+        choose(z);
+        $("value").focus();
+      };
+      function metaRender() {
+        for (const k of ["who", "date", "tool", "datum"]) $(k).value = state.meta[k] || "";
+      }
+      for (const k of ["who", "date", "tool", "datum"]) {
+        $(k).oninput = () => {
+          state.meta[k] = $(k).value;
+          write();
+        };
+      }
+      function exportData() {
+        return {
+          schema: SCHEMA,
+          project: "Limonia",
+          units: "mm",
+          exportedAt: new Date().toISOString(),
+          modelReference: state.modelReference || MODEL,
+          visit: { ...state.meta },
+          areas: areas.map((a) => ({
+            id: a[0],
+            level: a[1],
+            name: a[2],
+            orientation: orientation(a[0]),
+            modelArea: areasRef[a[0]],
+          })),
+          reportedOrProposed: {
+            door: {
+              familyReportedPanelMm: [850, 2100],
+              modelPanelMm: [885, 1985],
+              modelJambWidthMm: 840,
+              modelJambHeightFromDryFloorMm: 1971,
+              candidateJambWidthsMm: [800, 750],
+            },
+          },
+          customPoints: state.custom,
+          observations: allEntries()
+            .filter((z) => hasInfo(state.records[z.id]))
+            .map((z) => ({
+              id: z.id,
+              area: z.area,
+              group: z.group,
+              label: z.title,
+              from: z.from,
+              to: z.to,
+              signed: z.signed,
+              ...state.records[z.id],
+            })),
+          photos: state.photos,
+        };
+      }
+      function openHandover() {
+        if (!current || !validStep()) return;
+        const counts = Object.values(state.records);
+        const readings = counts.filter(measured).length,
+          pictures = state.photos.length;
+        $("overall").textContent =
+          readings +
+          (readings === 1 ? " measured reading" : " measured readings") +
+          " · " +
+          pictures +
+          (pictures === 1 ? " photo" : " photos");
+        $("breakdown").replaceChildren();
+        for (const a of areas) {
+          const n = areaSteps(a[0]).filter((z) => hasInfo(state.records[z.id])).length;
+          if (!n && !state.photos.some((p) => p.area === a[0])) continue;
+          const item = el("li", "", a[2]);
+          item.append(el("span", "", n ? n + (n === 1 ? " entry" : " entries") : "Photos only"));
+          $("breakdown").append(item);
+        }
+        if (!$("send").open) {
+          $("sendresult").textContent = "";
+          $("send").showModal();
+        }
+      }
+      $("handover").onclick = openHandover;
+      function handoverFile() {
+        const name =
+          "Limonia-site-" +
+          (state.meta.date || localDate()) +
+          "-" +
+          new Date().toISOString().slice(11, 19).replaceAll(":", "") +
+          ".json";
+        return new File([JSON.stringify(exportData(), null, 2)], name, { type: "application/json" });
+      }
+      $("export").onclick = () => {
+        const file = handoverFile(),
+          url = URL.createObjectURL(file),
+          a = el("a");
+        a.href = url;
+        a.download = file.name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 20000);
+        $("sendresult").textContent = "Your file is ready. Send it to Thomas from your downloads.";
+        if (!db) durable = change;
+      };
+      $("share").onclick = async () => {
+        try {
+          await navigator.share({ files: [handoverFile()] });
+          $("sendresult").textContent = "Handover shared.";
+          if (!db) durable = change;
+        } catch (err) {
+          if (err.name !== "AbortError")
+            $("sendresult").textContent = "Use Download file to save a copy and send it to Thomas.";
+        }
+      };
+      function readHandover(file) {
+        if (
+          !file ||
+          file.schema !== SCHEMA ||
+          file.project !== "Limonia" ||
+          file.units !== "mm" ||
+          !file.modelReference ||
+          typeof file.modelReference.sha256 !== "string" ||
+          !/^[a-f0-9]{64}$/.test(file.modelReference.sha256)
+        )
+          throw Error("Choose a Limonia survey exported by this version of the form.");
+        if (
+          !Array.isArray(file.observations) ||
+          !Array.isArray(file.customPoints) ||
+          !Array.isArray(file.photos) ||
+          !file.visit
+        )
+          throw Error("The survey file is incomplete.");
+        const str = (x) => {
+          if (typeof x !== "string") throw Error("Invalid text in survey.");
+          return x;
+        };
+        const dest = blank(),
+          defsById = new Map(
+            areas.flatMap((a) =>
+              a[4].flatMap((g) =>
+                definitions(a[0], g).map((z) => [
+                  fullId(a[0], g, z.key),
+                  { ...z, area: a[0], group: g },
+                ]),
+              ),
+            ),
+          );
+        dest.modelReference = {
+          file: str(file.modelReference.file),
+          sha256: file.modelReference.sha256,
+          baseline: str(file.modelReference.baseline),
+        };
+        for (const k of ["who", "date", "tool", "datum"]) dest.meta[k] = str(file.visit[k]);
+        for (const p of file.customPoints) {
+          if (
+            !byArea[p.area]?.[4].includes(p.group) ||
+            typeof p.key !== "string" ||
+            !/^X-[a-zA-Z0-9-]+$/.test(p.key) ||
+            p.id !== fullId(p.area, p.group, p.key) ||
+            defsById.has(p.id)
+          )
+            throw Error("Invalid custom measurement.");
+          const z = {
+            ...def(p.key, str(p.title), str(p.from), str(p.to), "", p.signed === true),
+            id: p.id,
+            area: p.area,
+            group: p.group,
+          };
+          dest.custom.push(z);
+          defsById.set(z.id, z);
+        }
+        for (const o of file.observations) {
+          const z = defsById.get(o.id);
+          if (
+            !z ||
+            dest.records[o.id] ||
+            z.area !== o.area ||
+            z.group !== o.group ||
+            !stateOptions.includes(o.status) ||
+            !surfaceOptions.includes(o.surface)
+          )
+            throw Error("Invalid measurement reference.");
+          for (const k of ["value", "repeat"]) {
+            if (
+              o[k] !== null &&
+              (!hasNumber(o[k]) || (!z.signed && o[k] < 0) || o.status === "Inaccessible")
+            )
+              throw Error("Invalid reading for " + z.title);
+          }
+          const rec = { status: o.status, value: o.value, repeat: o.repeat, surface: o.surface };
+          // Keep the original description with an imported reading until it is remeasured.
+          for (const [field, currentText] of [
+            ["label", z.title],
+            ["from", z.from],
+            ["to", z.to],
+          ]) {
+            if (typeof o[field] === "string" && o[field] !== currentText) rec[field] = o[field];
+          }
+          for (const k of ["note", "photo", "recordedOn", "measuredBy", "instrument", "modifiedAt"])
+            rec[k] = str(o[k] ?? "");
+          dest.records[o.id] = rec;
+        }
+        const photoIds = new Set();
+        for (const p of file.photos) {
+          if (
+            !byArea[p.area] ||
+            typeof p.data !== "string" ||
+            !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.data) ||
+            !p.id ||
+            photoIds.has(p.id)
+          )
+            throw Error("Invalid attached photo.");
+          photoIds.add(p.id);
+          dest.photos.push({ id: str(p.id), area: p.area, name: str(p.name), data: p.data });
+        }
+        return dest;
+      }
+      $("import").onchange = async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          const incoming = readHandover(JSON.parse(await f.text()));
+          if (
+            (Object.keys(state.records).length ||
+              state.custom.length ||
+              state.photos.length ||
+              state.meta.who ||
+              state.meta.tool ||
+              state.meta.datum) &&
+            !confirm(
+              "Replace this device’s draft with " +
+                f.name +
+                "? Use Send readings to keep the current draft first if you need both.",
+            )
+          )
+            return;
+          state = incoming;
+          metaRender();
+          $("tools").open = false;
+          choose(startPoint(false));
+          write();
+        } catch (err) {
+          alert("Could not import this file. " + err.message);
+        }
+      };
+      function preparePrint() {
+        const a = byArea[area],
+          root = $("paper");
+        root.replaceChildren();
+        for (const g of a[4]) {
+          const sheet = el("section", "psheet");
+          sheet.append(
+            el("small", "", "Limonia · Field measurements · mm"),
+            el("h1", "", a[2] + " / " + groups[g][0]),
+          );
+          sheet.append(
+            el(
+              "p",
+              "",
+              "Measured by: " +
+                (state.meta.who || "________________") +
+                "     Date: " +
+                (state.meta.date || "________") +
+                "     Instrument: " +
+                (state.meta.tool || "______________"),
+            ),
+            el("p", "", "R0: " + (state.meta.datum || "________________________")),
+            el("p", "", orientation(area)),
+            el("p", "", groups[g][1]),
+          );
+          const drawing = el("canvas"),
+            guide = el("img");
+          draw(area, g, "", drawing);
+          guide.className = drawing.className;
+          guide.src = drawing.toDataURL();
+          guide.alt = drawing.getAttribute("aria-label");
+          sheet.append(guide);
+          if (g === "shell")
+            sheet.append(
+              el(
+                "p",
+                "",
+                "Follow " +
+                  [...(roomPlans[area].outline || "ABCD")].join(" → ") +
+                  " around the room. A–B is the " +
+                  roomPlans[area].reference.toLowerCase() +
+                  ". Photograph the marks at the same level.",
+              ),
+            );
+          for (const z of entries(area, g)) {
+            const r = state.records[z.id] || {},
+              p = el("div", "prow");
+            p.append(
+              el("b", "", z.id.toUpperCase() + "  " + z.title),
+              el("p", "", z.from + " → " + z.to),
+            );
+            const data = el("div", "pwrite");
+            for (const [k, label] of [
+              ["value", "mm"],
+              ["repeat", "Repeat mm"],
+              ["photo", "Photo"],
+            ])
+              data.append(el("span", "", label + ": " + (r[k] ?? "_________")));
+            p.append(
+              data,
+              el(
+                "p",
+                "",
+                "Surface / notes: " + [r.status, r.surface, r.note].filter(Boolean).join(" · "),
+              ),
+            );
+            sheet.append(p);
+          }
+          root.append(sheet);
+        }
+      }
+      $("print").onclick = () => {
+        preparePrint();
+        window.print();
+      };
+      window.addEventListener("beforeprint", preparePrint);
+      async function start() {
+        await openDraft();
+        metaRender();
+        for (const value of stateOptions) $("status").add(new Option(value, value));
+        for (const value of surfaceOptions)
+          $("surface").add(new Option(value || "Choose surface", value));
+        try {
+          const sample = new File(["{}"], "survey.json", { type: "application/json" });
+          if (navigator.canShare?.({ files: [sample] })) {
+            $("share").hidden = false;
+            $("share").classList.add("primary");
+            $("export").classList.remove("primary");
+            $("export").before($("share"));
+          }
+        } catch {}
+        const levels = new Map();
+        for (const a of areas) {
+          if (!levels.has(a[1])) {
+            const g = el("optgroup");
+            g.label = a[1];
+            levels.set(a[1], g);
+            $("areas").append(g);
+          }
+          levels.get(a[1]).append(new Option(a[2], a[0]));
+        }
+        choose(startPoint(true), false);
+        $("book").inert = false;
+        msg(
+          db ? "Saves on this device" : "Saved in this tab only. Use Send readings before closing.",
+          !db,
+        );
+      }
+      start();
+    </script>
+  </body>
+</html>
