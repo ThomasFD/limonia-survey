@@ -718,8 +718,8 @@
       <p id="overall"></p>
       <ul id="breakdown"></ul>
       <p>
-        Send the file to Thomas. It includes your readings, notes and photos. You can send what you have
-        and keep measuring later.
+        Send this one file to Thomas. It includes your readings, notes and smaller copies of the photos
+        attached to each measurement. You can send it after any room.
       </p>
       <div class="dlgbtns">
         <button class="primary" id="export" type="button">Download file</button>
@@ -1275,8 +1275,8 @@
       });
       let observedRevision = null;
       let state = blank(),
-        area = "door",
-        group = "leaf",
+        area,
+        group,
         db,
         change = 0,
         durable = 0,
@@ -1451,7 +1451,7 @@
           });
         });
       }
-      const surveyAreas = areas.filter((a) => a[0] !== "exterior");
+      const surveyAreas = ["Downstairs", "Upstairs"].flatMap(level => areas.filter(a => a[1] === level));
       let current;
       function firstOpen(steps) {
         return steps.find((z) => !measured(state.records[z.id])) || steps[0];
@@ -1462,17 +1462,19 @@
           const a = id?.split(".")[0];
           return surveyAreas.some((room) => room[0] === a) ? firstOpen(areaSteps(a)) : null;
         };
-        if (restore) {
+        // A preview alone saves a cursor. Resume it only when the visit contains fieldwork.
+        const records = Object.entries(state.records);
+        if (restore && (records.length || state.photos.length || state.custom.length)) {
           try {
             const id = localStorage.getItem(positionKey);
             const saved = steps.find((z) => z.id === id) || inArea(id);
             if (saved) return saved;
           } catch {}
         }
-        const last = Object.entries(state.records).sort((a, b) =>
+        const last = records.sort((a, b) =>
           (b[1].modifiedAt || "").localeCompare(a[1].modifiedAt || ""),
         )[0];
-        return inArea(last?.[0]) || firstOpen(areaSteps("door"));
+        return inArea(last?.[0]) || steps[0];
       }
       function guideFor(a) {
         if (a === "door")
