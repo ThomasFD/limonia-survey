@@ -131,8 +131,59 @@
         padding-bottom: max(28px, env(safe-area-inset-bottom));
       }
       .location {
-        padding-block: 22px 14px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "label locator" "area locator" "cue locator";
+        align-items: center;
+        column-gap: 16px;
+        padding-block: 18px 14px;
       }
+      .location > label {
+        grid-area: label;
+      }
+      #areas {
+        grid-area: area;
+        justify-self: start;
+      }
+      #roomCue {
+        grid-area: cue;
+        max-width: 62ch;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      #showPlan {
+        grid-area: locator;
+        flex-direction: column;
+        gap: 2px;
+        padding: 5px 9px;
+        color: var(--green);
+        font-size: 0.8rem;
+      }
+      #planPreview {
+        width: 96px;
+        height: auto;
+      }
+      #floorDialog {
+        width: min(500px, calc(100% - 16px));
+        padding: 14px;
+      }
+      #floorDialog h2 {
+        font-size: clamp(1.3rem, 5vw, 1.65rem);
+      }
+      #floorMap {
+        width: 100%;
+        height: auto;
+        margin-block: 10px 14px;
+      }
+      #floorDialog #planRoom {
+        color: #0759aa;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      #floorDialog #planCue {
+        color: var(--ink);
+      }
+
       .location label,
       .entry label {
         display: block;
@@ -517,10 +568,25 @@
           padding: 6px 11px;
         }
         .location {
-          padding-block: 13px 8px;
+          padding-block: 10px;
+          column-gap: 8px;
+          row-gap: 1px;
+          grid-template-areas: "label locator" "area locator" "cue cue";
         }
+        #planPreview {
+          width: 70px;
+        }
+        #showPlan {
+          padding: 3px 6px;
+          font-size: 0.75rem;
+        }
+        #roomCue {
+          font-size: 0.85rem;
+          margin-top: 4px;
+        }
+
         #areas {
-          font-size: 1.45rem;
+          font-size: clamp(1.05rem, 5.3vw, 1.45rem);
         }
         .stepbar {
           padding: 9px 16px;
@@ -625,6 +691,18 @@
           float: right;
           margin-left: 10px;
         }
+        .printmaps {
+          display: flex;
+          align-items: center;
+          gap: 6mm;
+          margin: 3mm 0;
+        }
+        .printonly .printmaps img {
+          float: none;
+          width: 65mm;
+          height: auto;
+          margin: 0;
+        }
         .printonly img.room-plan {
           width: 65mm;
         }
@@ -656,9 +734,14 @@
       </div>
     </header>
     <main class="wrap" id="book" inert>
-      <div class="location">
+      <div class="location" id="location">
         <label for="areas">Area <span id="floor"></span></label>
-        <select id="areas" aria-label="Choose an area"></select>
+        <select id="areas" aria-label="Choose an area" aria-describedby="roomCue"></select>
+        <p id="roomCue"></p>
+        <button id="showPlan" type="button" aria-haspopup="dialog" aria-controls="floorDialog">
+          <canvas id="planPreview" aria-hidden="true" width="800" height="480"></canvas>
+          <span>Floor plan <span aria-hidden="true">↗</span></span>
+        </button>
       </div>
       <section class="sheet" aria-labelledby="question">
         <div class="stepbar">
@@ -722,6 +805,15 @@
         </details>
       </div>
     </main>
+    <dialog id="floorDialog" aria-labelledby="planTitle">
+      <div class="dialoghead">
+        <h2 id="planTitle">Floor plan</h2>
+        <button type="button" class="close" aria-label="Close floor plan">×</button>
+      </div>
+      <canvas id="floorMap" width="800" height="536" role="img"></canvas>
+      <p id="planRoom"></p>
+      <p id="planCue"></p>
+    </dialog>
     <dialog id="send" aria-labelledby="sendtitle">
       <div class="dialoghead">
         <h2 id="sendtitle">Send readings</h2>
@@ -1600,13 +1692,167 @@
           " from inside the room. A is the left corner and B is the right. Follow the highlighted marks and keep the tape level for wall lengths."
         );
       }
+      const roomLocations = {
+        kitchen: [
+          "Kitchen",
+          "Middle bay between the office and the stone arcade. Look for the two small courtyard arches.",
+        ],
+        living: [
+          "Living room",
+          "Stone arcade on the right as you face the house from the courtyard. The side opening faces the garden.",
+        ],
+        office: [
+          "Office",
+          "Left-hand bay when facing the house from the courtyard. The rear bathroom is behind it.",
+        ],
+        rear: [
+          "Rear bathroom",
+          "The narrow room through the doorway at the back of the downstairs office.",
+        ],
+        westbed: [
+          "West bedroom",
+          "Above the office. The room wraps around the upstairs bathroom at the back.",
+        ],
+        stairbed: [
+          "Stair-side bedroom",
+          "Above the kitchen, with the landing behind it and the roof terrace to its right as seen from the courtyard.",
+        ],
+        bath: [
+          "Bathroom",
+          "At the back of the west bedroom, above the rear bathroom. Look for the window in the outside wall.",
+        ],
+        door: [
+          "Bathroom sliding door",
+          "The dot marks the proposed doorway on the landing side of the upstairs bathroom, opposite the window.",
+        ],
+      };
+      // The room outlines share Blender XY. The U02/U03/U05 wall faces close the landing;
+      // the roof terrace over the living room follows the terrace in tools/site/navigation.py.
+      const upperLandmarks = [
+        {
+          label: "Landing",
+          points: [
+            [-0.618, -0.887],
+            [2.774, -0.926],
+            [2.809, 0.734],
+            [-0.644, 0.832],
+          ],
+        },
+        {
+          label: "Roof terrace",
+          points: [
+            [2.99, -5.69],
+            [6.82, -5.8],
+            [6.96, 1.095],
+            [3.109, 1.235],
+          ],
+        },
+      ];
+      function drawFloorLocator(canvas, areaId, detailed) {
+        const floor = byArea[areaId][1];
+        const selected = areaId === "door" ? "bath" : areaId;
+        // Face the house from the courtyard. Keep this view fixed as the selected room changes.
+        const project = ([x, y]) => [12 + (x + 4.65) * 32, 10 + (1.24 - y) * 32];
+        canvas.width = 800;
+        canvas.height = detailed ? 536 : 480;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.scale(2, 2);
+        ctx.lineJoin = "round";
+        function space(label, points, active, landmark = false) {
+          const polygon = points.map(project);
+          ctx.beginPath();
+          for (const [i, point] of polygon.entries()) {
+            if (i === 0) ctx.moveTo(...point);
+            else ctx.lineTo(...point);
+          }
+          ctx.closePath();
+          ctx.fillStyle = active ? "#0759aa" : landmark ? "#f5f4e9" : "#e4e9de";
+          ctx.fill();
+          ctx.lineWidth = detailed ? (active ? 3 : 1.5) : 4.5;
+          ctx.strokeStyle = active ? "#063d78" : "#839481";
+          ctx.stroke();
+          if (!detailed) return;
+
+          const xs = polygon.map(([x]) => x),
+            ys = polygon.map(([, y]) => y);
+          const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+          const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = (active ? "700" : "550") + " 16px system-ui";
+          ctx.fillStyle = active ? "#fff" : "#35483c";
+          // Split longer labels to fit their own rooms, especially the small bathrooms.
+          const maxWidth = Math.max(...xs) - Math.min(...xs) - 6;
+          const lines = ctx.measureText(label).width <= maxWidth ? [label] : label.split(" ");
+          for (const [i, line] of lines.entries())
+            ctx.fillText(line, x, y + (i - (lines.length - 1) / 2) * 17, maxWidth);
+        }
+        if (floor === "Upstairs") {
+          for (const landmark of upperLandmarks) space(landmark.label, landmark.points, false, true);
+        }
+        for (const room of Object.keys(roomPlans)) {
+          if (byArea[room][1] !== floor) continue;
+          const plan = roomPlans[room];
+          space(
+            room === "bath" ? "Bath" : roomLocations[room][0],
+            [...(plan.outline || "ABCD")].map((k) => plan.corners[k]),
+            room === selected,
+          );
+        }
+        if (areaId === "door") {
+          // Midpoint of the proposed slider opening in the east lining (bathrooms.py).
+          const [x, y] = project([-2.208, (-0.205 + 0.635) / 2]);
+          ctx.beginPath();
+          ctx.arc(x, y, detailed ? 7 : 12, 0, Math.PI * 2);
+          ctx.fillStyle = "#9f451e";
+          ctx.fill();
+          ctx.lineWidth = detailed ? 3 : 5;
+          ctx.strokeStyle = "#fff";
+          ctx.stroke();
+        }
+        if (detailed) {
+          ctx.fillStyle = "#526454";
+          ctx.font = "600 15px system-ui";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("Courtyard side", 200, 253);
+          canvas.setAttribute(
+            "aria-label",
+            floor +
+              " floor plan. " +
+              roomLocations[areaId][0] +
+              " highlighted. " +
+              roomLocations[areaId][1] +
+              " Courtyard at the bottom.",
+          );
+        }
+      }
+      function updateFloorLocator() {
+        const [label, cue] = roomLocations[area];
+        const floor = byArea[area][1];
+        $("roomCue").textContent = cue;
+        $("showPlan").setAttribute(
+          "aria-label",
+          "Open " + floor.toLowerCase() + " floor plan for " + label,
+        );
+        $("planTitle").textContent = floor + " floor plan";
+        $("planRoom").textContent = label;
+        $("planCue").textContent = cue;
+        drawFloorLocator($("planPreview"), area, false);
+        drawFloorLocator($("floorMap"), area, true);
+      }
+      $("showPlan").onclick = () => $("floorDialog").showModal();
+
       function choose(z, focus = true) {
-        if (z.area !== area) $("guidepanel").open = false;
+        const changedRoom = z.area !== area;
+        if (changedRoom) $("guidepanel").open = false;
         current = z;
         area = z.area;
         group = z.group;
         $("areas").value = area;
         $("floor").textContent = byArea[area][1];
+        if (changedRoom) updateFloorLocator();
         $("groupTitle").textContent = groupNames[group];
         $("question").textContent = z.title;
         $("modelHint").textContent = modelHint(z);
@@ -1631,8 +1877,8 @@
         } catch {}
         if (focus) {
           $("question").focus({ preventScroll: true });
-          if ($("question").getBoundingClientRect().top < 0)
-            $("question").scrollIntoView({ block: "start" });
+          const target = changedRoom ? $("location") : $("question");
+          if (target.getBoundingClientRect().top < 0) target.scrollIntoView({ block: "start" });
         }
       }
       function validStep() {
@@ -2296,9 +2542,16 @@
         const sheet = el("section", "psheet");
         sheet.append(
           el("small", "", "Limonia · Measurements in mm"),
-          el("h1", "", a[2]),
+          el("h1", "", a[1] + " / " + a[2]),
+          el("p", "", roomLocations[area][1]),
           el("p", "", guideFor(area)),
         );
+        const maps = el("div", "printmaps");
+        const floor = el("img", "floor-map");
+        floor.src = $("floorMap").toDataURL();
+        floor.alt = $("floorMap").getAttribute("aria-label");
+        maps.append(floor);
+        sheet.append(maps);
         if (roomPlans[area]) {
           const can = el("canvas"),
             img = el("img");
@@ -2306,7 +2559,7 @@
           img.src = can.toDataURL();
           img.alt = can.getAttribute("aria-label");
           img.className = "room-plan";
-          sheet.append(img);
+          maps.append(img);
         }
         for (const z of areaSteps(area)) {
           const r = state.records[z.id],
@@ -2346,7 +2599,7 @@
             levels.set(a[1], g);
             $("areas").append(g);
           }
-          levels.get(a[1]).append(new Option(a[2], a[0]));
+          levels.get(a[1]).append(new Option(roomLocations[a[0]][0], a[0]));
         }
         msg(
           db
